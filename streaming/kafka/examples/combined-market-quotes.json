@@ -1,0 +1,191 @@
+{
+  "description": "REST snapshots normalized by the Python adapter and replayed from one Kafka topic.",
+  "kafka_topic": "quote-export-1794088046",
+  "counts": {
+    "kalshi": 10,
+    "polymarket": 10
+  },
+  "combination": "Append both exchanges' normalized records to the same topic and export the replay as one list. Contract IDs are exchange-specific. No contract matching was applied.",
+  "quotes": [
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.112536+00:00",
+      "contract_id": "KXMLSTEAMTOTAL-26NOV07MIACLT-MIA6",
+      "best_bid": "0.0100",
+      "best_ask": "0.9800",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.110249+00:00",
+      "contract_id": "KXNCAAFSPREAD-26NOV07TEMNAVY-NAVY37",
+      "best_bid": "0.0100",
+      "best_ask": "0.5900",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.102547+00:00",
+      "contract_id": "KXNCAAFSPREAD-26NOV07PSUWASH-PSU21",
+      "best_bid": "0.3600",
+      "best_ask": "0.3900",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.113305+00:00",
+      "contract_id": "KXESOCCERGAME-26NOV071929VINIBRAD-VINI",
+      "best_bid": "0.0300",
+      "best_ask": "0.9400",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.293341+00:00",
+      "contract_id": "KXESOCCERGAME-26NOV071929VINIBRAD-TIE",
+      "best_bid": "0.0300",
+      "best_ask": "0.9700",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.293408+00:00",
+      "contract_id": "KXESOCCERGAME-26NOV071929VINIBRAD-BRAD",
+      "best_bid": "0.0300",
+      "best_ask": "0.9400",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.293445+00:00",
+      "contract_id": "KXNFLTEAMFIRSTTD-26NOV08DENCAR-DEN-DBENTLEY89",
+      "best_bid": "0.0300",
+      "best_ask": "0.7000",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.291095+00:00",
+      "contract_id": "KXATPCHALLENGERMATCH-26NOV08KRUWEH-WEH",
+      "best_bid": "0.2500",
+      "best_ask": "0.4000",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.471911+00:00",
+      "contract_id": "KXATPCHALLENGERMATCH-26NOV08KRUWEH-KRU",
+      "best_bid": "0.5400",
+      "best_ask": "0.7200",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "kalshi",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:28.485395+00:00",
+      "contract_id": "KXEBASKETBALLGAME-26NOV071944TIMDAVI-TIM",
+      "best_bid": "0.1200",
+      "best_ask": "0.8800",
+      "exchange_timestamp": null
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.458516+00:00",
+      "contract_id": "32338220190071351435772801779725302244575775216413325951443816017994629993401",
+      "best_bid": "0.017",
+      "best_ask": "0.018",
+      "exchange_timestamp": "2026-11-07T21:47:30.915000+00:00"
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.435949+00:00",
+      "contract_id": "54533043819946592547517511176940999955633860128497669742211153063842200957669",
+      "best_bid": "0.107",
+      "best_ask": "0.108",
+      "exchange_timestamp": "2026-11-07T21:47:30.914000+00:00"
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.449579+00:00",
+      "contract_id": "107064985435494333113391038470401719113272800530429703182710416066774068907304",
+      "best_bid": "0.166",
+      "best_ask": "0.167",
+      "exchange_timestamp": "2026-11-07T21:47:31.439000+00:00"
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.438760+00:00",
+      "contract_id": "91031279171981959197361710127213577102576826515163085396576756946418341946256",
+      "best_bid": "0.051",
+      "best_ask": "0.052",
+      "exchange_timestamp": "2026-11-07T21:47:31.432000+00:00"
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.666042+00:00",
+      "contract_id": "71169839497420596285841847514123589847893415750912355173877524195175834054354",
+      "best_bid": "0.046",
+      "best_ask": "0.047",
+      "exchange_timestamp": "2026-11-07T21:47:32.039000+00:00"
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.666144+00:00",
+      "contract_id": "90227223115596293448966158151606153337847900483048338623540402385929720677904",
+      "best_bid": "0.023",
+      "best_ask": "0.024",
+      "exchange_timestamp": "2026-11-07T21:47:29+00:00"
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.663804+00:00",
+      "contract_id": "60590045489347122735554346200880179420435533609307820342798544098823516727807",
+      "best_bid": "0.001",
+      "best_ask": "0.002",
+      "exchange_timestamp": "2026-11-07T21:47:21.450000+00:00"
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.669018+00:00",
+      "contract_id": "38171024903091354977195167437673496224420673639143973968032407064172828043588",
+      "best_bid": "0.057",
+      "best_ask": "0.058",
+      "exchange_timestamp": "2026-11-07T21:47:30.553000+00:00"
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.901772+00:00",
+      "contract_id": "57761428076807364758801249497410455358987881775226117256631754592198558850468",
+      "best_bid": "0.006",
+      "best_ask": "0.007",
+      "exchange_timestamp": "2026-11-07T21:47:32.266000+00:00"
+    },
+    {
+      "exchange": "polymarket",
+      "outcome": "YES",
+      "ingested_at": "2026-11-07T21:47:32.896478+00:00",
+      "contract_id": "26468656392978559668331516709623917078428425933265692717836103090220693717685",
+      "best_bid": "0.039",
+      "best_ask": "0.04",
+      "exchange_timestamp": "2026-11-07T21:47:30.914000+00:00"
+    }
+  ]
+}
