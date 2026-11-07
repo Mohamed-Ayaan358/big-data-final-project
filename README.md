@@ -1,56 +1,51 @@
 # Big Data Final Project
 
-This project studies price discrepancies between equivalent Kalshi and
-Polymarket contracts using historical data and live market quotes.
+Compare prices for equivalent Kalshi and Polymarket contracts using historical
+data and live quotes.
 
-## What's working now
+## Architecture
 
-The Python demo sends two sample quotes to Kafka, one from each exchange.
-A second Python client reads both back and checks that they match. This is
-the Phase 2 Kafka milestone in the project brief.
+```text
+Contract setup
+  Kalshi + Polymarket market rules --> Review --> Verified contract mapping
 
-## How the full project fits together
+Historical analysis
+  Kalshi + Polymarket REST APIs --> Python --> Parquet
+  Parquet + verified contract mapping --> Spark batch --> Historical results
 
-- **Historical analysis.** Pull past market data from the exchange APIs, save
-  it in Parquet, and use Spark to align quotes and analyze price differences.
-- **Contract matching.** Build a table that links equivalent Kalshi and
-  Polymarket contracts. Both pipelines will use this table.
-- **Live analysis.** Python will send live exchange quotes to Kafka. Spark
-  Structured Streaming will read them, look up their contract matches, and
-  compare recent quotes. Streamlit will display the results.
-
-The next step is to have Spark read the same sample quotes from Kafka. The
-live feeds, matching, historical analysis, and dashboard are planned work.
-
-## Run the Kafka demo
-
-Start a local Kafka broker, then run these commands from the repo root.
-
-```sh
-cd streaming/kafka
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python demo.py --broker 127.0.0.1:9092
+Live analysis
+  Kalshi + Polymarket WebSockets --> Python --> Kafka
+  Kafka + verified contract mapping --> Spark Streaming --> Streamlit
 ```
 
-Each run creates a fresh topic, publishes two synthetic quotes, and checks that
-a new consumer can replay both.
+An arrow shows where data goes next. On the Spark lines, the plus sign shows
+the two inputs Spark uses together.
 
-## Fetch a real quote
+The mapping gives a verified Kalshi contract and its Polymarket counterpart
+the same `match_id`. In the planned Spark join, each quote looks up its mapping row by
+`(exchange, contract_id, outcome)`. Then Spark compares quotes that share a
+`match_id`.
 
-From the repo root, use a Kalshi ticker or a Polymarket outcome token ID.
+For example, the fictional review demo exports these two mapping rows.
 
-```sh
-python streaming/kafka/api_quote.py kalshi YOUR_TICKER --outcome YES
-python streaming/kafka/api_quote.py polymarket YOUR_YES_TOKEN_ID --outcome YES
-```
+| Exchange | Contract ID | Outcome | Match ID |
+| --- | --- | --- | --- |
+| Kalshi | `DEMO-CITY-FC` | YES | `demo-city-fc-final` |
+| Polymarket | `DEMO-CITY-FC-YES` | YES | `demo-city-fc-final` |
 
-For Polymarket, use the token ID for the outcome you pass. The order book
-identifies the token, so the script relies on you to supply its outcome label.
+The tested live-ingestion step uses one-shot REST snapshots. The WebSocket
+feeds and Spark joins are planned.
 
-The script fetches one REST snapshot and prints it in the same JSON format as
-the Kafka demo. To publish it, create a Kafka topic named `market-quotes` and
-add `--broker 127.0.0.1:9092` to either command. An empty side of the book is
-represented by a null price. The Kalshi market snapshot has a null exchange
-timestamp because its market update time does not establish quote freshness.
+## Project status
+
+| Component | Status |
+| --- | --- |
+| [Kafka ingestion](streaming/kafka/README.md) | Tested synthetic replay and one-shot REST snapshots from both exchanges |
+| [Quote sample](streaming/kafka/examples/combined-market-quotes.json) | 20 snapshots replayed from Kafka |
+| [Contract matching](contract_matching/README.md) | Demo exports manually reviewed fictional pairs |
+| Spark, WebSocket feeds, and dashboard | Planned |
+
+## Quick start
+
+See the [Kafka guide](streaming/kafka/README.md) to run the replay demo or
+publish a quote from either exchange.

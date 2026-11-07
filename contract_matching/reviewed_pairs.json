@@ -1,0 +1,16 @@
+[
+  {
+    "match_id": "demo-city-fc-final",
+    "kalshi_ticker": "DEMO-CITY-FC",
+    "polymarket_token_id": "DEMO-CITY-FC-YES",
+    "status": "verified",
+    "reason": "Both example contracts settle YES if City FC wins the same final, including extra time and penalties."
+  },
+  {
+    "match_id": "demo-city-fc-regulation",
+    "kalshi_ticker": "DEMO-CITY-FC",
+    "polymarket_token_id": "DEMO-CITY-FC-REGULATION-YES",
+    "status": "rejected",
+    "reason": "The Polymarket example settles on regulation time only."
+  }
+]
