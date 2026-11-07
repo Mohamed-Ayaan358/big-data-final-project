@@ -3,23 +3,28 @@
 This project studies price discrepancies between equivalent Kalshi and
 Polymarket contracts using historical data and live market quotes.
 
-## Project architecture
+## What's working now
 
-| Component | Scope | Status |
-| --- | --- | --- |
-| Historical ingestion | Collect and normalize exchange API data and store it in Parquet | Planned |
-| Contract matching | Map equivalent exchange contracts and outcomes to shared IDs | Planned |
-| Historical analysis | Use Spark to align quotes and analyze price discrepancies | Planned |
-| Live streaming | Collect WebSocket quotes, publish to Kafka, and process with Spark Structured Streaming | Python-to-Kafka demo tested with synthetic quotes |
-| Dashboard | Show potential arbitrage opportunities and analytical findings in Streamlit | Planned |
+The Python demo sends two sample quotes to Kafka, one from each exchange.
+A second Python client reads both back and checks that they match. This is
+the Phase 2 Kafka milestone in the project brief.
 
-The historical and live pipelines will share the contract mapping. In the live
-pipeline, Spark will use that mapping to compare quotes close in time before
-applying fee and liquidity filters.
+## How the full project fits together
+
+- **Historical analysis.** Pull past market data from the exchange APIs, save
+  it in Parquet, and use Spark to align quotes and analyze price differences.
+- **Contract matching.** Build a table that links equivalent Kalshi and
+  Polymarket contracts. Both pipelines will use this table.
+- **Live analysis.** Python will send live exchange quotes to Kafka. Spark
+  Structured Streaming will read them, look up their contract matches, and
+  compare recent quotes. Streamlit will display the results.
+
+The next step is to have Spark read the same sample quotes from Kafka. The
+live feeds, matching, historical analysis, and dashboard are planned work.
 
 ## Run the Kafka demo
 
-With a local Kafka broker running, open [streaming/kafka](streaming/kafka) and run:
+Start a local Kafka broker, then run these commands from the repo root.
 
 ```sh
 cd streaming/kafka
