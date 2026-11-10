@@ -1,4 +1,4 @@
-"""Publish a sample of active political contracts to a fresh Kafka topic."""
+"""Fetch contract listings from both exchanges and publish them to Kafka."""
 
 import argparse
 from datetime import datetime, timezone
@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "streaming" / "kafka"))
-from demo import create_topic, publish_quotes
+from replay_market_quotes import create_topic, publish_quotes
 
 
 KALSHI_API = "https://external-api.kalshi.com/trade-api/v2"
@@ -112,7 +112,7 @@ def polymarket_listings(limit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--broker", default="127.0.0.1:9092")
-    parser.add_argument("--limit", type=int, default=10, help="Listings per exchange")
+    parser.add_argument("--limit", type=int, default=10, help="Listings per exchange in the default politics sample")
     parser.add_argument("--kalshi-event", help="Kalshi event ticker")
     parser.add_argument("--polymarket-event", help="Polymarket event slug")
     parser.add_argument("--event-key", help="Shared event key from event_catalog.json")

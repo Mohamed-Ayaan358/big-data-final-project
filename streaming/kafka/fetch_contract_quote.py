@@ -78,7 +78,7 @@ def main():
     }
 
     if args.broker:
-        from demo import publish_quotes
+        from replay_market_quotes import publish_quotes
 
         publish_quotes(args.broker, args.topic, [market_quote])
 

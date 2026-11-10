@@ -9,7 +9,7 @@ cd streaming/kafka
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python demo.py --broker 127.0.0.1:9092
+python replay_market_quotes.py --broker 127.0.0.1:9092
 ```
 
 Each run creates a fresh topic, publishes two synthetic quotes, and checks that
@@ -20,8 +20,8 @@ a new consumer can replay both.
 From the repo root, use a Kalshi ticker or a Polymarket outcome token ID.
 
 ```sh
-python streaming/kafka/api_quote.py kalshi YOUR_TICKER --outcome YES
-python streaming/kafka/api_quote.py polymarket YOUR_YES_TOKEN_ID --outcome YES
+python streaming/kafka/fetch_contract_quote.py kalshi YOUR_TICKER --outcome YES
+python streaming/kafka/fetch_contract_quote.py polymarket YOUR_YES_TOKEN_ID --outcome YES
 ```
 
 For Polymarket, use the token ID for the outcome you pass. The order book

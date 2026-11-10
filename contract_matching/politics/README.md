@@ -14,7 +14,7 @@ Start Kafka and install the [Python Kafka client](../../streaming/kafka/requirem
 From the repository root, run the collector and copy the topic it prints.
 
 ```sh
-python3 contract_matching/politics/collect_listings.py --broker 127.0.0.1:9092
+python3 contract_matching/politics/publish_contract_listings.py --broker 127.0.0.1:9092
 ```
 
 Use Spark 4.2.0 with Scala 2.13 and Java 21 for the ranking job. Install NumPy
@@ -24,7 +24,7 @@ in the Python environment Spark uses (`python3 -m pip install numpy`). Pass
 ```sh
 spark-submit --master 'local[2]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
-  contract_matching/politics/rank_candidates.py \
+  contract_matching/politics/rank_contract_pairs.py \
   --topic YOUR_TOPIC --output politics-candidates.json
 ```
 
@@ -48,6 +48,18 @@ candidate list means no pair cleared the cutoff. The cutoff ranks wording
 similarity and should be tuned against labeled pairs. Qualifying pairs still
 need settlement checks before prices are compared.
 
+## How the files connect
+
+```text
+event_catalog.json --> publish_contract_listings.py --> Kafka
+Kafka --> rank_contract_pairs.py --> Candidate pairs JSON
+```
+
+The publisher reuses the Kafka helpers in
+`streaming/kafka/replay_market_quotes.py`. Both scripts read from their
+inputs and produce listings or candidates. A future catalog refresh would
+scan the exchange event APIs and add or update entries in `event_catalog.json`.
+
 ## Compare contracts for one event
 
 Use a shared key from [event_catalog.json](event_catalog.json) to look up
@@ -56,12 +68,12 @@ returned for those events. For an event outside the catalog, supply both
 `--kalshi-event` and `--polymarket-event` directly.
 
 ```sh
-python3 contract_matching/politics/collect_listings.py \
+python3 contract_matching/politics/publish_contract_listings.py \
   --event-key us-president-2028-general
 
 spark-submit --master 'local[2]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
-  contract_matching/politics/rank_candidates.py \
+  contract_matching/politics/rank_contract_pairs.py \
   --topic YOUR_TOPIC --same-candidate --top 1000 \
   --output presidential-event-candidates.json
 ```
