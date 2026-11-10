@@ -1,0 +1,781 @@
+{
+  "topic": "politics-listings-9bae3e37576c",
+  "listing_counts": {
+    "polymarket": 128,
+    "kalshi": 51
+  },
+  "pairs_scored": 35,
+  "min_similarity": 0.0,
+  "candidates": [
+    {
+      "cosine_similarity": 0.9704,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-AELS",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Abdul El-Sayed",
+        "rules": "If Abdul El-Sayed is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-AELS"
+      },
+      "polymarket": {
+        "contract_id": "28169632525662785136242253560483875478114818350577847866713824808106471378404",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Abdul El-Sayed win the 2028 US Presidential Election?",
+        "yes_label": "Abdul El-Sayed",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-07T00:00:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-abdul-el-sayed-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9704,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-AOCA",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Alexandria Ocasio-Cortez",
+        "rules": "If Alexandria Ocasio-Cortez is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-AOCA"
+      },
+      "polymarket": {
+        "contract_id": "8113830512143065501177519557124858581375945005490796772950589720955457782465",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Alexandria Ocasio-Cortez win the 2028 US Presidential Election?",
+        "yes_label": "Alexandria Ocasio-Cortez",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-alexandria-ocasio-cortez-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9704,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-MTAY",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Marjorie Taylor Greene",
+        "rules": "If Marjorie Taylor Greene is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-MTAY"
+      },
+      "polymarket": {
+        "contract_id": "16651535469354063887479002407855720702240143546419589711403078610310271018732",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Marjorie Taylor Greene win the 2028 US Presidential Election?",
+        "yes_label": "Marjorie Taylor Greene",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-07T00:00:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-marjorie-taylor-greene-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-ABES",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Andy Beshear",
+        "rules": "If Andy Beshear is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-ABES"
+      },
+      "polymarket": {
+        "contract_id": "50507496430692162923857760920722624157737138256097150616293040054748564876552",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Andy Beshear win the 2028 US Presidential Election?",
+        "yes_label": "Andy Beshear",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-andy-beshear-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-ASPA",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Abigail Spanberger",
+        "rules": "If Abigail Spanberger is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-ASPA"
+      },
+      "polymarket": {
+        "contract_id": "26300126250638962432368126833553865841971269530697411678483716322368818562639",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Abigail Spanberger win the 2028 US Presidential Election?",
+        "yes_label": "Abigail Spanberger",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-abigail-spanberger-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-CBOO",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Cory Booker",
+        "rules": "If Cory Booker is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-CBOO"
+      },
+      "polymarket": {
+        "contract_id": "45687465492136610432414760651439156784432277027884402949244768093549372341771",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Cory Booker win the 2028 US Presidential Election?",
+        "yes_label": "Cory Booker",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-07T00:00:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-cory-booker-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-DBUR",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Doug Burgum",
+        "rules": "If Doug Burgum is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-DBUR"
+      },
+      "polymarket": {
+        "contract_id": "94314941650039047289265493612932677665453822154521043846008907983710285812703",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Doug Burgum win the 2028 US Presidential Election?",
+        "yes_label": "Doug Burgum",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-doug-burgum-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-GABB",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Greg Abbott",
+        "rules": "If Greg Abbott is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-GABB"
+      },
+      "polymarket": {
+        "contract_id": "58585097107933138034126275600204468509993701936571284309823871593297754181479",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Greg Abbott win the 2028 US Presidential Election?",
+        "yes_label": "Greg Abbott",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-greg-abbott-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-GNEWS",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Gavin Newsom",
+        "rules": "If Gavin Newsom is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-GNEWS"
+      },
+      "polymarket": {
+        "contract_id": "98250445447699368679516529207365255018790721464590833209064266254238063117329",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Gavin Newsom win the 2028 US Presidential Election?",
+        "yes_label": "Gavin Newsom",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-gavin-newsom-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-GWHI",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Gretchen Whitmer",
+        "rules": "If Gretchen Whitmer is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-GWHI"
+      },
+      "polymarket": {
+        "contract_id": "4999047257294547885970323631312419427544062131054733229841947946130772277335",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Gretchen Whitmer win the 2028 US Presidential Election?",
+        "yes_label": "Gretchen Whitmer",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-gretchen-whitmer-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-GYOU",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Glenn Youngkin",
+        "rules": "If Glenn Youngkin is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-GYOU"
+      },
+      "polymarket": {
+        "contract_id": "631059815958854406224163480574507434200946764542129005247984171366597476420",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Glenn Youngkin win the 2028 US Presidential Election?",
+        "yes_label": "Glenn Youngkin",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-glenn-youngkin-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JDIM",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Jamie Dimon",
+        "rules": "If Jamie Dimon is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JDIM"
+      },
+      "polymarket": {
+        "contract_id": "23692929455124171734375794579007643086071570310019729232490607671061438183936",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Jamie Dimon win the 2028 US Presidential Election?",
+        "yes_label": "Jamie Dimon",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-jamie-dimon-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JOSS",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Jon Ossoff",
+        "rules": "If Jon Ossoff is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JOSS"
+      },
+      "polymarket": {
+        "contract_id": "110102705199530588976777616718115948005824665233400132417374621750887344831757",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Jon Ossoff win the 2028 US Presidential Election?",
+        "yes_label": "Jon Ossoff",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-jon-ossoff-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-KHAR",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Kamala Harris",
+        "rules": "If Kamala Harris is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-KHAR"
+      },
+      "polymarket": {
+        "contract_id": "70663352401606372246362604193214664065595751757222752105245221905399175050480",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Kamala Harris win the 2028 US Presidential Election?",
+        "yes_label": "Kamala Harris",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-kamala-harris-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-MKEL",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Mark Kelly",
+        "rules": "If Mark Kelly is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-MKEL"
+      },
+      "polymarket": {
+        "contract_id": "82484367794922542194748130898709267498229902036004201791332178634402889282171",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Mark Kelly win the 2028 US Presidential Election?",
+        "yes_label": "Mark Kelly",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-person-ad-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-MOBA",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Michelle Obama",
+        "rules": "If Michelle Obama is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-MOBA"
+      },
+      "polymarket": {
+        "contract_id": "88521269813605705303364598280494261510300497312149869577251450871617962933121",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Michelle Obama win the 2028 US Presidential Election?",
+        "yes_label": "Michelle Obama",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-michelle-obama-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-MRUB",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Marco Rubio",
+        "rules": "If Marco Rubio is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-MRUB"
+      },
+      "polymarket": {
+        "contract_id": "11171618905857319805355893398009978356002287408842633593535559412449299952250",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Marco Rubio win the 2028 US Presidential Election?",
+        "yes_label": "Marco Rubio",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-marco-rubio-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-NHAL",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Nikki Haley",
+        "rules": "If Nikki Haley is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-NHAL"
+      },
+      "polymarket": {
+        "contract_id": "14253956839582698877884742930225331487593177635330318923853046874994118249367",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Nikki Haley win the 2028 US Presidential Election?",
+        "yes_label": "Nikki Haley",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-nikki-haley-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-RDES",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Ron DeSantis",
+        "rules": "If Ron DeSantis is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-RDES"
+      },
+      "polymarket": {
+        "contract_id": "104480514270625615787868282411330496385404675495672110015326625654626015018993",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Ron DeSantis win the 2028 US Presidential Election?",
+        "yes_label": "Ron DeSantis",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-ron-desantis-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-REMA",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Rahm Emanuel",
+        "rules": "If Rahm Emanuel is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-REMA"
+      },
+      "polymarket": {
+        "contract_id": "7698401651181649807102207376816837380761662521915842666197700198172144964509",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Rahm Emanuel win the 2028 US Presidential Election?",
+        "yes_label": "Rahm Emanuel",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-07T00:00:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-rahm-emanuel-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-RKHA",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Ro Khanna",
+        "rules": "If Ro Khanna is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-RKHA"
+      },
+      "polymarket": {
+        "contract_id": "45264462342307496826883801236629887275526404999716050689931105511159370296978",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Ro Khanna win the 2028 US Presidential Election?",
+        "yes_label": "Ro Khanna",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-ro-khanna-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-RWAR",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Raphael Warnock",
+        "rules": "If Raphael Warnock is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-RWAR"
+      },
+      "polymarket": {
+        "contract_id": "5019810753168153471323122473105082718702229310401435759781569586768450866932",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Raphael Warnock win the 2028 US Presidential Election?",
+        "yes_label": "Raphael Warnock",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-person-ae-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TCAR",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Tucker Carlson",
+        "rules": "If Tucker Carlson is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TCAR"
+      },
+      "polymarket": {
+        "contract_id": "45015916581148592087728250896178171120552786117190685135618507471166113474733",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Tucker Carlson win the 2028 US Presidential Election?",
+        "yes_label": "Tucker Carlson",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-tucker-carlson-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TCRU",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Ted Cruz",
+        "rules": "If Ted Cruz is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TCRU"
+      },
+      "polymarket": {
+        "contract_id": "113248967076318322385044998752687761662046249689161899472936030101278374194762",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Ted Cruz win the 2028 US Presidential Election?",
+        "yes_label": "Ted Cruz",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-ted-cruz-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TGAB",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Tulsi Gabbard",
+        "rules": "If Tulsi Gabbard is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TGAB"
+      },
+      "polymarket": {
+        "contract_id": "97633418272282627828834872960145259034624388719803091466146359304286851612172",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Tulsi Gabbard win the 2028 US Presidential Election?",
+        "yes_label": "Tulsi Gabbard",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-tulsi-gabbard-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TMAS",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Thomas Massie",
+        "rules": "If Thomas Massie is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TMAS"
+      },
+      "polymarket": {
+        "contract_id": "89071282556584199015490241074221756662667488270789034763702585258138302536112",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Thomas Massie win the 2028 US Presidential Election?",
+        "yes_label": "Thomas Massie",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-thomas-massie-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-VRAM",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Vivek Ramaswamy",
+        "rules": "If Vivek Ramaswamy is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-VRAM"
+      },
+      "polymarket": {
+        "contract_id": "48067717079255656974334181122173546721823870434119599450595298250019538972254",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Vivek Ramaswamy win the 2028 US Presidential Election?",
+        "yes_label": "Vivek Ramaswamy",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-vivek-ramaswamy-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9566,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-WMOO",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Wes Moore",
+        "rules": "If Wes Moore is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-WMOO"
+      },
+      "polymarket": {
+        "contract_id": "35272507273162958827997790327967872292415567859334925862043618606081750011897",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Wes Moore win the 2028 US Presidential Election?",
+        "yes_label": "Wes Moore",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-wes-moore-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9536,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-PBUT",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Pete Buttigieg",
+        "rules": "If Pete Buttigieg is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-PBUT"
+      },
+      "polymarket": {
+        "contract_id": "35629456194498013232473191985311930903993567273832459837879398120893197410860",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Pete Buttigieg win the 2028 US Presidential Election?",
+        "yes_label": "Pete Buttigieg",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-pete-buttigieg-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9536,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TWAL",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Tim Walz",
+        "rules": "If Tim Walz is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TWAL"
+      },
+      "polymarket": {
+        "contract_id": "2638997461401140008448476093092229850740161649668999975101243681118238509713",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Tim Walz win the 2028 US Presidential Election?",
+        "yes_label": "Tim Walz",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-tim-walz-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9512,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JSHA",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Josh Shapiro",
+        "rules": "If Josh Shapiro is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JSHA"
+      },
+      "polymarket": {
+        "contract_id": "1420113190297259908358916251277696183671602680024474979931472444792502392139",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Josh Shapiro win the 2028 US Presidential Election?",
+        "yes_label": "Josh Shapiro",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-josh-shapiro-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9512,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JTAL",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "James Talarico",
+        "rules": "If James Talarico is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JTAL"
+      },
+      "polymarket": {
+        "contract_id": "92909595831677784305960426832337551335132297174712723670055008600724483830120",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will James Talarico win the 2028 US Presidential Election?",
+        "yes_label": "James Talarico",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-james-talarico-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.9459,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-ITRU",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "Ivanka Trump",
+        "rules": "If Ivanka Trump is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-ITRU"
+      },
+      "polymarket": {
+        "contract_id": "40932864651005132434669457369564353816786330205469778285035893634458129671101",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will Ivanka Trump win the 2028 US Presidential Election?",
+        "yes_label": "Ivanka Trump",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-ivanka-trump-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.3786,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JPRI",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "J.B. Pritzker",
+        "rules": "If J.B. Pritzker is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JPRI"
+      },
+      "polymarket": {
+        "contract_id": "70948731404464821824516595498024506131170394300814446118501620719416471444076",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will JB Pritzker win the 2028 US Presidential Election?",
+        "yes_label": "JB Pritzker",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-jb-pritzker-win-the-2028-us-presidential-election"
+      }
+    },
+    {
+      "cosine_similarity": 0.3786,
+      "status": "needs_review",
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JVAN",
+        "event_title": "2028 U.S. Presidential Election winner?",
+        "title": "Who will win the next presidential election?",
+        "yes_label": "J.D. Vance",
+        "rules": "If J.D. Vance is the next person inaugurated as President for the term beginning in 2029, then the market resolves to Yes.",
+        "close_time": "2029-11-07T15:00:00Z",
+        "source_url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JVAN"
+      },
+      "polymarket": {
+        "contract_id": "16040015440196279900485035793550429453516625694844857319147506590755961451627",
+        "event_title": "Presidential Election Winner 2028",
+        "title": "Will JD Vance win the 2028 US Presidential Election?",
+        "yes_label": "JD Vance",
+        "rules": "The 2028 US Presidential Election is scheduled to take place on November 7, 2028.\n\nThis market will resolve to the person who wins the 2028 US Presidential Election.\n\nThe resolution source for this market is the Associated Press, Fox News, and NBC. This market will resolve once all three sources call the race for the same candidate. If all three sources haven\u2019t called the race for the same candidate by the inauguration date (January 20, 2029) this market will resolve based on who is inaugurated.",
+        "close_time": "2028-11-08T04:59:00Z",
+        "source_url": "https://polymarket.com/event/presidential-election-winner-2028/will-jd-vance-win-the-2028-us-presidential-election"
+      }
+    }
+  ]
+}

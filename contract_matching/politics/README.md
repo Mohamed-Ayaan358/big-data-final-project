@@ -1,0 +1,76 @@
+# Political contract discovery
+
+Collect 10 active binary listings from each exchange, publish the metadata to a
+fresh Kafka topic, and use Spark to rank cross-exchange candidates by TF-IDF
+cosine similarity.
+
+The sample takes one eligible contract per event. Kalshi uses API order for
+the Politics and Elections categories. Polymarket orders its politics events
+by reported volume. The sample is a reproducible Kafka replay once collected.
+
+## Run
+
+Start Kafka and install the [Python Kafka client](../../streaming/kafka/requirements.txt).
+From the repository root, run the collector and copy the topic it prints.
+
+```sh
+python3 contract_matching/politics/collect_listings.py --broker 127.0.0.1:9092
+```
+
+Use Spark 4.2.0 with Scala 2.13 and Java 21 for the ranking job. Install NumPy
+in the Python environment Spark uses (`python3 -m pip install numpy`). Pass
+`--broker` to the ranking job too if Kafka is on a different port.
+
+```sh
+spark-submit --master 'local[2]' \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
+  contract_matching/politics/rank_candidates.py \
+  --topic YOUR_TOPIC --output politics-candidates.json
+```
+
+Spark fits TF-IDF across both exchanges' titles and outcome labels. The demo
+scores all 100 cross-exchange pairs and exports up to 10 with positive
+similarity. Each includes both contract IDs, rules, and source links. The
+`needs_review` status keeps these candidates out of the verified quote mapping.
+At larger volumes, group listings by structured fields such as country,
+election year, and office before scoring pairs.
+
+## Fetch and filter in one run
+
+With Kafka running and the same Python and Spark setup, run from the repo root.
+
+```sh
+MIN_SIMILARITY=0.60 bash contract_matching/politics/find_candidates.sh politics-candidates.json
+```
+
+The threshold applies to the full-precision score before ranking. An empty
+candidate list means no pair cleared the cutoff. The cutoff ranks wording
+similarity and should be tuned against labeled pairs. Qualifying pairs still
+need settlement checks before prices are compared.
+
+## Compare contracts for one event
+
+Supply the event ticker and slug from the exchange catalogs. This mode
+fetches all eligible binary contracts returned for those events.
+
+```sh
+python3 contract_matching/politics/collect_listings.py \
+  --kalshi-event KXPRESPERSON-28 \
+  --polymarket-event presidential-election-winner-2028
+
+spark-submit --master 'local[2]' \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
+  contract_matching/politics/rank_candidates.py \
+  --topic YOUR_TOPIC --same-candidate --top 1000 \
+  --output presidential-event-candidates.json
+```
+
+Spark compares only contracts with the same normalized YES label. For example,
+`J.D. Vance` and `JD Vance` normalize to the same name. TF-IDF ranks those
+pairs. Settlement equivalence remains unverified.
+
+The event IDs are supplied for this run. To expand discovery, build event
+keys from fields appropriate to the category, then look for keys present in
+both exchange catalogs. Election keys can use jurisdiction, year, office,
+and race type. Sports keys can use league, season, and fixture. Economic
+release keys can use indicator, geography, and reference period.

@@ -14,48 +14,54 @@ Spark ranks them before applying the same approach to active listings.
 
 ## Architecture
 
-The diagram shows the planned workflow. See the project status below for
-what we have tested.
+The diagram shows the target workflow. The event-first run below tests the
+middle of the discovery path with two event IDs supplied explicitly.
 
 ```text
-Kalshi + Polymarket REST APIs
-  |
-  +-- Active listings + settlement rules --> Metadata Parquet
-  |                                              |
-  |                                              v
-  |                                   Spark ranks similar contracts
-  |                                              |
-  |                                              v
-  |                                     Review settlement rules
-  |                                       |                 |
-  |                                       v                 v
-  |                                Approved pairs     Rejected pairs
-  |                                with match_id      with reasons
-  |                                       |
-  |                                       v
-  |                                Subscribe to their quotes
-  |                                       |
-  |                                       v
-  |                      WebSockets --> Python --> Kafka
-  |                                                |
-  |                                                v
-  |                 Approved mapping --> Spark compares fresh quotes
-  |                                                |
-  |                                                v
-  |                                   Dashboard + saved quote history
-  |
-  +-- Settled listings --> Labeled pairs + near misses --> Evaluate matching
-  |
-  +-- Historical trades --> Trade Parquet
-                             |
-                             v
-           Approved mapping + Spark batch --> Historical price divergence
+Kalshi REST API -----+
+                     +--> Shared event catalog --> Parquet snapshots
+Polymarket REST API -+              |
+                                    v
+                     Extract event keys by market family
+                                    |
+                                    v
+                     Find events listed on both exchanges
+                                    |
+                                    v
+                     Fetch contracts for the shared events
+                                    |
+                                    v
+                     Kafka --> Spark joins on outcome labels
+                                    |
+                                    v
+                     TF-IDF ranks candidate contract pairs
+                                    |
+                                    v
+                     Settlement checks --> Approved mapping (match_id)
+
+Approved mapping --> Subscribe to live prices --> WebSockets --> Kafka
+Kafka quotes + approved mapping --> Spark Streaming --> Dashboard + history
+
+Settled event catalogs --> Labeled pairs and near misses --> Evaluate matching
+Historical trades + approved mapping --> Spark batch --> Price divergence
 ```
 
 The mapping gives a verified Kalshi contract and its Polymarket counterpart
 the same `match_id`. In the Spark demo, each quote looks up its mapping row by
 `(exchange, contract_id, outcome)`. Then Spark compares quotes that share a
 `match_id`.
+
+## Event-first run
+
+We supplied the event IDs for the 2028 U.S. presidential election, fetched
+51 eligible Kalshi contracts and 128 eligible Polymarket contracts, and
+published all 179 listings to Kafka. Spark found 35 pairs with the same
+normalized YES label and ranked them with TF-IDF. Alexandria Ocasio-Cortez
+was one of the top candidates at 0.9704 cosine similarity. All 35 candidates
+remain `needs_review` pending coded settlement checks.
+
+[Run instructions](contract_matching/politics/README.md) ·
+[Full results](contract_matching/politics/examples/presidential-event-candidates.json)
 
 ## Real API example
 
@@ -129,8 +135,9 @@ test whether combining the positions improves the return or reduces risk.
 | [Kafka ingestion](streaming/kafka/README.md) | Tested synthetic replay and one-shot REST snapshots from both exchanges |
 | [Quote sample](streaming/kafka/examples/combined-market-quotes.json) | 20 snapshots replayed from Kafka |
 | [Contract matching](contract_matching/README.md) | Demo exports manually reviewed fictional pairs |
-| [Spark comparison](streaming/spark/README.md) | Bounded Kafka replay and verified-pair comparison |
-| Political listings, Spark candidate matching, and historical trade analysis | Planned |
+| Spark quote comparison | Local bounded replay demo |
+| [Political listings and candidate ranking](contract_matching/politics/README.md) | Tested a general politics sample and a targeted election run through Kafka and Spark TF-IDF |
+| Automated event discovery, settlement checks, and historical trade analysis | Planned |
 | Continuous WebSocket feeds and dashboard | Planned |
 
 ## Quick start
