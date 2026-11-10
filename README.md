@@ -93,6 +93,19 @@ A trade price records a completed transaction. Estimating an executable
 arbitrage opportunity requires contemporaneous bids and asks, available size,
 and fees. The live pipeline is designed to collect those quotes.
 
+## Potential feature: Related contracts
+
+Identify contracts whose outcomes may be related. For example, pair a market
+on whether inflation falls below a threshold with one on whether the Federal
+Reserve cuts its policy rate at its next meeting.
+
+Use historical prices and settlement results to compare taking either position
+alone with taking both. For each strategy, calculate the combined payout and
+cost under all four outcomes, including cases where only one contract pays.
+Across multiple comparable events, estimate how often each outcome occurred.
+Where quote and size data are available, account for fees and liquidity to
+test whether combining the positions improves the return or reduces risk.
+
 ## Project status
 
 | Component | Status |
