@@ -115,7 +115,18 @@ def main():
     parser.add_argument("--limit", type=int, default=10, help="Listings per exchange")
     parser.add_argument("--kalshi-event", help="Kalshi event ticker")
     parser.add_argument("--polymarket-event", help="Polymarket event slug")
+    parser.add_argument("--event-key", help="Shared event key from event_catalog.json")
     args = parser.parse_args()
+    if args.event_key and (args.kalshi_event or args.polymarket_event):
+        parser.error("Use --event-key or provide both exchange event IDs")
+    if args.event_key:
+        catalog_path = Path(__file__).with_name("event_catalog.json")
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        event = catalog.get(args.event_key)
+        if event is None:
+            parser.error(f"Unknown event key: {args.event_key}")
+        args.kalshi_event = event["kalshi_event_ticker"]
+        args.polymarket_event = event["polymarket_event_slug"]
     if bool(args.kalshi_event) != bool(args.polymarket_event):
         parser.error("Provide both event IDs for an event-first run")
     if args.limit < 1:

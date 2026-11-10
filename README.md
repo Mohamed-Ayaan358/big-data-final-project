@@ -31,7 +31,10 @@ Kalshi + Polymarket APIs
   |                   Fetch contracts for shared events                  |
   |                              |                                      |
   |                              v                                      |
-  |                   Kafka --> Spark joins on outcome labels            |
+  |                   Kafka --> Contracts dataset (event_key)           |
+  |                              |                                      |
+  |                              v                                      |
+  |                   Spark compares outcomes within each event        |
   |                              |                                      |
   |                              v                                      v
   |                   TF-IDF ranks pairs ----------------------> Evaluate matching
@@ -58,6 +61,11 @@ Kalshi + Polymarket APIs
   +-- Historical trades --> Trade Parquet -----> Spark batch --> Price divergence
 ```
 
+The event catalog stores sections, shared event keys, and exchange event IDs.
+The contracts dataset stores the individual listings and their settlement
+rules. Both datasets use `event_key` to connect each contract to its event.
+The saved catalog has one event today. Persistent contract storage is planned.
+
 The mapping gives a verified Kalshi contract and its Polymarket counterpart
 the same `match_id`. In the Spark demo, each quote looks up its mapping row by
 `(exchange, contract_id, outcome)`. Then Spark compares quotes that share a
@@ -65,18 +73,24 @@ the same `match_id`. In the Spark demo, each quote looks up its mapping row by
 
 ## Shared event catalog
 
-The plan is to keep a shared catalog organized by market family and event.
-Each event stores the IDs used by both exchanges, so the next run can fetch
-the contracts directly. Refresh the catalog from both APIs to discover new
-events and update existing entries.
+The [event catalog](contract_matching/politics/event_catalog.json) starts with
+one shared event key. It stores the IDs used by both exchanges so future runs
+can fetch the contracts by that key. The catalog can grow by adding more
+events under each section and subsection. Automatic catalog refresh is planned.
 
 ```text
-Politics
-└── U.S. elections
-    └── 2028 presidential general election
-        ├── Kalshi event ticker --> candidate contracts
-        └── Polymarket event slug --> candidate contracts
+Section: Politics
+└── Subsection: U.S. elections
+    └── Event: 2028 U.S. presidential general election
+        ├── Kalshi listing: KXPRESPERSON-28
+        │   └── Contracts: one YES/NO question per listed candidate
+        └── Polymarket listing: presidential-election-winner-2028
+            └── Contracts: one YES/NO question per listed candidate
 ```
+
+A section groups related events. An event identifies the race. A contract
+asks about a specific outcome within that race, such as whether a particular
+candidate wins.
 
 For each event listed on both exchanges, Spark compares outcome labels and
 ranks potential pairs. Only pairs that pass settlement checks move on to

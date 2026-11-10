@@ -50,13 +50,14 @@ need settlement checks before prices are compared.
 
 ## Compare contracts for one event
 
-Supply the event ticker and slug from the exchange catalogs. This mode
-fetches all eligible binary contracts returned for those events.
+Use a shared key from [event_catalog.json](event_catalog.json) to look up
+both exchange event IDs. This mode fetches all eligible binary contracts
+returned for those events. For an event outside the catalog, supply both
+`--kalshi-event` and `--polymarket-event` directly.
 
 ```sh
 python3 contract_matching/politics/collect_listings.py \
-  --kalshi-event KXPRESPERSON-28 \
-  --polymarket-event presidential-election-winner-2028
+  --event-key us-president-2028-general
 
 spark-submit --master 'local[2]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
@@ -69,7 +70,7 @@ Spark compares only contracts with the same normalized YES label. For example,
 `J.D. Vance` and `JD Vance` normalize to the same name. TF-IDF ranks those
 pairs. Settlement equivalence remains unverified.
 
-The event IDs are supplied for this run. To expand discovery, build event
+The catalog starts with the two event IDs used in the first election run. To expand discovery, build event
 keys from fields appropriate to the category, then look for keys present in
 both exchange catalogs. Election keys can use jurisdiction, year, office,
 and race type. Sports keys can use league, season, and fixture. Economic
