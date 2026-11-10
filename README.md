@@ -68,10 +68,26 @@ the snapshots 52 milliseconds apart.
 | Kalshi | 14¢ | 15¢ |
 | Polymarket | 15¢ | 16¢ |
 
-**Review result: rejected.** Polymarket resolves to `Other` if no champion
-is declared by June 30, 2027 at 11:59 p.m. ET. Kalshi lists a fallback close
-in July 2029. The mapping exporter returned zero approved rows for this pair,
-which kept it out of the Spark comparison.
+The OKC pair is **unverified**. These snapshots show what the APIs return
+and how the dashboard could display quotes from both exchanges.
+
+For contracts verified to settle as the same binary outcome, one way to
+profit is to buy YES on one exchange and NO on the other. If exactly one
+side pays $1, the difference between that payout and the combined cost is
+the net profit.
+
+```text
+Net profit = ($1 × paired quantity) − cost of both orders − total fees
+```
+
+The system would check both directions using fresh YES and NO asks and the
+available size at each price. A positive estimate depends on both orders
+filling at the prices used in the calculation.
+
+For OKC, the Kalshi YES ask was 15¢. In that direction, the Polymarket NO
+purchase and fees would need to cost less than 85¢ per pair. We captured
+YES quotes only, and settlement equivalence is still unverified, so this
+snapshot gives us a break-even threshold.
 
 [Kalshi market rules](https://kalshi.com/markets/kxnba/pro-basketball-champion?op_market_ticker=KXNBA-27-OKC) ·
 [Polymarket market rules](https://polymarket.com/event/nba-2027-champion/will-oklahoma-city-thunder-win-the-2027-nba-finals)
