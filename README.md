@@ -18,38 +18,69 @@ The diagram shows the target workflow. The event-first run below tests the
 middle of the discovery path with two event IDs supplied explicitly.
 
 ```text
-Kalshi REST API -----+
-                     +--> Shared event catalog --> Parquet snapshots
-Polymarket REST API -+              |
-                                    v
-                     Extract event keys by market family
-                                    |
-                                    v
-                     Find events listed on both exchanges
-                                    |
-                                    v
-                     Fetch contracts for the shared events
-                                    |
-                                    v
-                     Kafka --> Spark joins on outcome labels
-                                    |
-                                    v
-                     TF-IDF ranks candidate contract pairs
-                                    |
-                                    v
-                     Settlement checks --> Approved mapping (match_id)
-
-Approved mapping --> Subscribe to live prices --> WebSockets --> Kafka
-Kafka quotes + approved mapping --> Spark Streaming --> Dashboard + history
-
-Settled event catalogs --> Labeled pairs and near misses --> Evaluate matching
-Historical trades + approved mapping --> Spark batch --> Price divergence
+Kalshi + Polymarket APIs
+  |
+  +-- Settled listings --> Label pairs and near misses ------------------+
+  |                                                                     |
+  +-- Active listings --> Shared event catalog --> Parquet snapshots    |
+  |                              |                                      |
+  |                              v                                      |
+  |                   Find overlapping event keys                       |
+  |                              |                                      |
+  |                              v                                      |
+  |                   Fetch contracts for shared events                  |
+  |                              |                                      |
+  |                              v                                      |
+  |                   Kafka --> Spark joins on outcome labels            |
+  |                              |                                      |
+  |                              v                                      v
+  |                   TF-IDF ranks pairs ----------------------> Evaluate matching
+  |                              |
+  |                              v
+  |                   Settlement checks
+  |                              |
+  |                              v
+  |                   Approved mapping (match_id)
+  |                      |         |             |
+  |                      |         |             +--> Subscribe to live prices
+  |                      |         |                          |
+  |                      |         |                          v
+  |                      |         |                    WebSockets --> Kafka
+  |                      |         |                                      |
+  |                      |         +----------------------------------+   |
+  |                      |                                            v   v
+  |                      |                                      Spark Streaming
+  |                      |                                             |
+  |                      |                                             v
+  |                      |                                      Dashboard + history
+  |                      +---------------------------+
+  |                                                  v
+  +-- Historical trades --> Trade Parquet -----> Spark batch --> Price divergence
 ```
 
 The mapping gives a verified Kalshi contract and its Polymarket counterpart
 the same `match_id`. In the Spark demo, each quote looks up its mapping row by
 `(exchange, contract_id, outcome)`. Then Spark compares quotes that share a
 `match_id`.
+
+## Shared event catalog
+
+The plan is to keep a shared catalog organized by market family and event.
+Each event stores the IDs used by both exchanges, so the next run can fetch
+the contracts directly. Refresh the catalog from both APIs to discover new
+events and update existing entries.
+
+```text
+Politics
+└── U.S. elections
+    └── 2028 presidential general election
+        ├── Kalshi event ticker --> candidate contracts
+        └── Polymarket event slug --> candidate contracts
+```
+
+For each event listed on both exchanges, Spark compares outcome labels and
+ranks potential pairs. Only pairs that pass settlement checks move on to
+price tracking. The run below tested one branch using two supplied event IDs.
 
 ## Event-first run
 
