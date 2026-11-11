@@ -51,20 +51,20 @@ need settlement checks before prices are compared.
 ## How the files connect
 
 ```text
-event_catalog.json --> publish_contract_listings.py --> Kafka
+sections.json --> publish_contract_listings.py --> Kafka
 Kafka --> rank_contract_pairs.py --> Candidate pairs JSON
 ```
 
 The publisher reuses the Kafka helpers in
 `streaming/kafka/replay_market_quotes.py`. Both scripts read from their
-inputs and produce listings or candidates. A future catalog refresh would
-scan the exchange event APIs and add or update entries in `event_catalog.json`.
+inputs and produce listings or candidates. A future refresh would
+scan the exchange event APIs and add or update entries in `sections.json`.
 
 ## Compare contracts for one event
 
-Use a shared key from [event_catalog.json](event_catalog.json) to look up
+Use a shared key from [sections.json](sections.json) to look up
 both exchange event IDs. This mode fetches all eligible binary contracts
-returned for those events. For an event outside the catalog, supply both
+returned for those events. For an event outside the saved sections, supply both
 `--kalshi-event` and `--polymarket-event` directly.
 
 ```sh
@@ -82,8 +82,8 @@ Spark compares only contracts with the same normalized YES label. For example,
 `J.D. Vance` and `JD Vance` normalize to the same name. TF-IDF ranks those
 pairs. Settlement equivalence remains unverified.
 
-The catalog starts with the two event IDs used in the first election run. To expand discovery, build event
+The Sections dataset starts with the two event IDs used in the first election run. To expand discovery, build event
 keys from fields appropriate to the category, then look for keys present in
-both exchange catalogs. Election keys can use jurisdiction, year, office,
+both exchanges’ event listings. Election keys can use jurisdiction, year, office,
 and race type. Sports keys can use league, season, and fixture. Economic
 release keys can use indicator, geography, and reference period.
