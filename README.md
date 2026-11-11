@@ -124,10 +124,11 @@ available size.
 | --- | --- |
 | [Kafka ingestion](streaming/kafka/README.md) | Tested synthetic replay and one-shot REST snapshots from both exchanges |
 | [Quote sample](streaming/kafka/examples/combined-market-quotes.json) | 20 snapshots replayed from Kafka |
-| [Contract matching](contract_matching/README.md) | Demo exports manually reviewed fictional pairs |
+| [Contract matching](contract_matching/README.md) | Exporter reads pairs already marked verified |
 | Spark quote comparison | Local bounded replay demo |
-| [Political listings and candidate ranking](contract_matching/politics/README.md) | Tested a general politics sample and a targeted election run through Kafka and Spark TF-IDF |
-| Automated event discovery, settlement checks, and historical trade analysis | Planned |
+| [Contract discovery and ranking](contract_matching/politics/README.md) | Tested saved events in Politics and Sports through Kafka and Spark TF-IDF |
+| [NBA example](contract_matching/politics/examples/nba-section-candidates.json) | 66 real contracts and one candidate from a configured OKC alias |
+| Automatic section refresh, persistent contract storage, settlement checks, and historical analysis | Planned |
 | Continuous WebSocket feeds and dashboard | Planned |
 
 ## Quick start

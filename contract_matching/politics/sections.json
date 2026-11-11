@@ -5,5 +5,15 @@
     "title": "2028 U.S. presidential general election",
     "kalshi_event_ticker": "KXPRESPERSON-28",
     "polymarket_event_slug": "presidential-election-winner-2028"
+  },
+  "nba-championship-2027": {
+    "section": "Sports",
+    "subsection": "Basketball",
+    "title": "2027 NBA Championship",
+    "kalshi_event_ticker": "KXNBA-27",
+    "polymarket_event_slug": "nba-2027-champion",
+    "outcome_aliases": {
+      "Oklahoma City": "Oklahoma City Thunder"
+    }
   }
 }

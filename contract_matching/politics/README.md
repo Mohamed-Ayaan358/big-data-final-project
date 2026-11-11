@@ -1,4 +1,4 @@
-# Political contract discovery
+# Contract discovery and ranking
 
 Collect 10 active binary listings from each exchange, publish the metadata to a
 fresh Kafka topic, and use Spark to rank cross-exchange candidates by TF-IDF
@@ -74,7 +74,7 @@ python3 contract_matching/politics/publish_contract_listings.py \
 spark-submit --master 'local[2]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
   contract_matching/politics/rank_contract_pairs.py \
-  --topic YOUR_TOPIC --same-candidate --top 1000 \
+  --topic YOUR_TOPIC --same-outcome --top 1000 \
   --output presidential-event-candidates.json
 ```
 
@@ -87,3 +87,21 @@ keys from fields appropriate to the category, then look for keys present in
 both exchanges’ event listings. Election keys can use jurisdiction, year, office,
 and race type. Sports keys can use league, season, and fixture. Economic
 release keys can use indicator, geography, and reference period.
+
+## Run another section
+
+Use `--kalshi-category Sports --polymarket-tag nba` to sample each exchange's
+listings with its own section filter. Section samples support discovery.
+For a comparison scoped to a shared event, select an entry in
+[sections.json](sections.json) using `--event-key`.
+
+```sh
+python3 contract_matching/politics/publish_contract_listings.py \
+  --event-key nba-championship-2027
+```
+
+Pass the resulting topic to the same Spark command above. The NBA entry
+includes one alias for the observed labels `Oklahoma City` and `Oklahoma City
+Thunder`. The collector keeps the source label and adds the canonical label.
+Add more aliases to the relevant event as needed. Spark limits keyed
+comparisons to the same event and keeps the results pending settlement checks.

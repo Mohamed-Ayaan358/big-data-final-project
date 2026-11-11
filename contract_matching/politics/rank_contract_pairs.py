@@ -1,4 +1,4 @@
-"""Rank cross-exchange political listings from a bounded Kafka snapshot."""
+"""Rank cross-exchange contract listings from a bounded Kafka snapshot."""
 
 import argparse
 import json
@@ -13,7 +13,7 @@ from pyspark.sql import SparkSession, functions as F
 LISTING_SCHEMA = """
     exchange STRING, contract_id STRING, outcome STRING, event_title STRING,
     title STRING, yes_label STRING, rules STRING, close_time STRING,
-    source_url STRING, fetched_at STRING
+    source_url STRING, fetched_at STRING, event_key STRING, outcome_label STRING
 """
 
 
@@ -30,16 +30,16 @@ def rank_candidates(listings, top, min_similarity=0.0, same_candidate=False):
     if same_candidate:
         # Treat punctuation differences such as J.D. versus JD as equivalent.
         vectors = vectors.withColumn(
-            "candidate", F.regexp_replace(F.lower("yes_label"), r"[^\p{L}\p{N}]", ""),
+            "candidate", F.regexp_replace(F.lower(F.coalesce("outcome_label", "yes_label")), r"[^\p{L}\p{N}]", ""),
         ).where("candidate <> ''")
     kalshi = vectors.where("exchange = 'kalshi'").alias("k")
     polymarket = vectors.where("exchange = 'polymarket'").alias("p")
 
     # The dot product of two unit vectors is their cosine similarity.
+    same_event = F.col("k.event_key").eqNullSafe(F.col("p.event_key"))
     if same_candidate:
-        pairs = kalshi.join(polymarket, F.col("k.candidate") == F.col("p.candidate"))
-    else:
-        pairs = kalshi.crossJoin(polymarket)
+        same_event = same_event & (F.col("k.candidate") == F.col("p.candidate"))
+    pairs = kalshi.join(polymarket, same_event)
     scored = pairs.withColumn("score", F.expr(
         "aggregate(zip_with(k.vector, p.vector, (a, b) -> a * b), "
         "cast(0 as double), (total, value) -> total + value)"
@@ -50,6 +50,7 @@ def rank_candidates(listings, top, min_similarity=0.0, same_candidate=False):
         .orderBy(F.desc("score"), "k.contract_id", "p.contract_id")
         .limit(top)
         .select(
+            F.col("k.event_key").alias("event_key"),
             F.round("score", 4).alias("cosine_similarity"),
             F.lit("needs_review").alias("status"),
             F.struct(*[F.col(f"k.{name}") for name in columns]).alias("kalshi"),
@@ -66,7 +67,7 @@ def main():
     parser.add_argument("--topic", required=True)
     parser.add_argument("--top", type=int, default=10)
     parser.add_argument("--min-similarity", type=float, default=0.0)
-    parser.add_argument("--same-candidate", action="store_true")
+    parser.add_argument("--same-outcome", "--same-candidate", action="store_true")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     if args.top < 1:
@@ -75,7 +76,7 @@ def main():
     if not 0 <= args.min_similarity <= 1:
         parser.error("--min-similarity must be between 0 and 1")
 
-    spark = SparkSession.builder.appName("Political contract candidates").getOrCreate()
+    spark = SparkSession.builder.appName("Contract pair ranking").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
     try:
         messages = (
@@ -94,7 +95,7 @@ def main():
             raise ValueError("The topic must contain listings from both exchanges")
 
         ranked, pairs = rank_candidates(
-            listings, args.top, args.min_similarity, args.same_candidate,
+            listings, args.top, args.min_similarity, args.same_outcome,
         )
         candidates = [json.loads(row) for row in ranked.toJSON().collect()]
         result = {

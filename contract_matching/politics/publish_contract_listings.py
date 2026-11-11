@@ -66,7 +66,7 @@ def polymarket_event_listings(event):
         }
 
 
-def kalshi_listings(limit):
+def kalshi_listings(limit, categories):
     listings = []
     cursor = ""
     while len(listings) < limit:
@@ -75,7 +75,7 @@ def kalshi_listings(limit):
             with_nested_markets="true", **({"cursor": cursor} if cursor else {}),
         )
         for event in page["events"]:
-            if event["category"] not in {"Politics", "Elections"}:
+            if event["category"] not in categories:
                 continue
             listing = next(kalshi_event_listings(event), None)
             if listing:
@@ -88,8 +88,8 @@ def kalshi_listings(limit):
     return listings
 
 
-def polymarket_listings(limit):
-    tag = get_json(f"{POLYMARKET_API}/tags/slug/politics")
+def polymarket_listings(limit, tag_slug):
+    tag = get_json(f"{POLYMARKET_API}/tags/slug/{tag_slug}")
     listings = []
     offset = 0
     while len(listings) < limit:
@@ -112,23 +112,31 @@ def polymarket_listings(limit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--broker", default="127.0.0.1:9092")
-    parser.add_argument("--limit", type=int, default=10, help="Listings per exchange in the default politics sample")
+    parser.add_argument("--limit", type=int, default=10, help="Listings per exchange in a section sample")
     parser.add_argument("--kalshi-event", help="Kalshi event ticker")
     parser.add_argument("--polymarket-event", help="Polymarket event slug")
     parser.add_argument("--event-key", help="Shared event key from sections.json")
+    parser.add_argument("--kalshi-category", action="append", help="Kalshi category, repeatable")
+    parser.add_argument("--polymarket-tag", help="Polymarket tag slug")
     args = parser.parse_args()
+    if bool(args.kalshi_category) != bool(args.polymarket_tag):
+        parser.error("Provide both exchange section filters")
     if args.event_key and (args.kalshi_event or args.polymarket_event):
         parser.error("Use --event-key or provide both exchange event IDs")
+    outcome_aliases = {}
     if args.event_key:
         sections_path = Path(__file__).with_name("sections.json")
         sections = json.loads(sections_path.read_text(encoding="utf-8"))
         event = sections.get(args.event_key)
         if event is None:
             parser.error(f"Unknown event key: {args.event_key}")
+        outcome_aliases = event.get("outcome_aliases", {})
         args.kalshi_event = event["kalshi_event_ticker"]
         args.polymarket_event = event["polymarket_event_slug"]
     if bool(args.kalshi_event) != bool(args.polymarket_event):
         parser.error("Provide both event IDs for an event-first run")
+    if args.kalshi_event and args.kalshi_category:
+        parser.error("Use an event lookup or section filters")
     if args.limit < 1:
         parser.error("--limit must be positive")
 
@@ -142,14 +150,22 @@ def main():
         if not kalshi or not polymarket:
             raise RuntimeError("Both events must have active binary contracts")
     else:
-        kalshi = kalshi_listings(args.limit)
-        polymarket = polymarket_listings(args.limit)
+        kalshi = kalshi_listings(args.limit, args.kalshi_category or ["Politics", "Elections"])
+        polymarket = polymarket_listings(args.limit, args.polymarket_tag or "politics")
         if len(kalshi) != args.limit or len(polymarket) != args.limit:
             raise RuntimeError(f"Found {len(kalshi)} Kalshi and {len(polymarket)} Polymarket listings")
 
     timestamp = datetime.now(timezone.utc).isoformat()
-    listings = [{**listing, "fetched_at": timestamp} for listing in kalshi + polymarket]
-    topic = f"politics-listings-{uuid4().hex[:12]}"
+    listings = [
+        {
+            **listing,
+            "event_key": args.event_key,
+            "outcome_label": outcome_aliases.get(listing["yes_label"], listing["yes_label"]),
+            "fetched_at": timestamp,
+        }
+        for listing in kalshi + polymarket
+    ]
+    topic = f"contract-listings-{uuid4().hex[:12]}"
     create_topic(args.broker, topic)
     publish_quotes(args.broker, topic, listings)
     print(topic)
