@@ -1,21 +1,20 @@
 # Contract matching
 
-Kafka carries the quotes. This folder holds the reviews that determine which
-contracts can be compared across exchanges.
+This folder holds the reviews that determine which contracts can be compared
+across exchanges. Historical trades in Parquet and live quotes from Kafka use
+the same verified mapping.
 
-The sample review file uses fictional contracts. One pair covers the same
-outcome and settlement rules. The other looks similar but excludes extra time
-and penalties, so it is rejected.
-
-From the repository root, run:
+Supply a JSON file with reviewed real pairs. Each pair needs `match_id`,
+`kalshi_ticker`, `polymarket_token_id`, and `status`. The exporter includes
+pairs marked `verified`.
 
 ```sh
-python3 contract_matching/export_mapping.py contract_matching/reviewed_pairs.json
+python3 contract_matching/export_mapping.py /path/to/reviewed-pairs.json > mapping.json
 ```
 
-The output has two rows for the verified pair. Each row has an exchange,
-contract ID, and outcome, and both share one match ID. A downstream Spark job
-can join quotes to this mapping on those three fields.
+Each verified pair produces two rows with the same match ID. Spark can join
+historical trades and live quotes on exchange, contract ID, and outcome.
+Use the outcome each price represents.
 
 This first version uses manually reviewed YES pairs. When reviewing real
 contracts, record both rule links and check the event, outcome, cutoff,

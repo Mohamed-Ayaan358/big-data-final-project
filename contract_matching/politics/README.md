@@ -105,3 +105,35 @@ includes one alias for the observed labels `Oklahoma City` and `Oklahoma City
 Thunder`. The collector keeps the source label and adds the canonical label.
 Add more aliases to the relevant event as needed. Spark limits keyed
 comparisons to the same event and keeps the results pending settlement checks.
+
+## Discover more events
+
+Run the crawler from the repo root. It saves Kalshi categories and series,
+Polymarket tags, and the event IDs needed for later requests.
+
+```sh
+python3 contract_matching/politics/discover_events.py \
+  --max-pages 2 --output sections-discovered.json
+```
+
+Omit `--output` to refresh the repository's `sections.json`. The crawler
+preserves saved event links and adds unfamiliar events under keys such as
+`kalshi:KXELONMARS-99`. Discovered events keep their source labels so they can
+be searched before a shared section or counterpart has been established.
+
+With Kafka running, fetch contracts for a discovered entry by key.
+
+```sh
+python3 contract_matching/politics/publish_contract_listings.py \
+  --sections-file sections-discovered.json --event-key kalshi:KXELONMARS-99
+```
+
+The publisher calls whichever exchange IDs the entry contains. Spark ranking
+requires listings from both exchanges, so use a shared event entry for that step.
+
+Add `--include-closed` to crawl Kalshi's closed and settled listings and
+Polymarket's closed listings. Each exchange gets its own status in the saved
+entry. The page limit applies to each status scan. Entries outside the scanned
+pages keep their previous status. These records are event metadata for
+historical discovery. Fetching expired contracts or historical trades is a
+separate step.

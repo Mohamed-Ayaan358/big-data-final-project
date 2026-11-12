@@ -115,6 +115,7 @@ def main():
     parser.add_argument("--limit", type=int, default=10, help="Listings per exchange in a section sample")
     parser.add_argument("--kalshi-event", help="Kalshi event ticker")
     parser.add_argument("--polymarket-event", help="Polymarket event slug")
+    parser.add_argument("--sections-file", type=Path, default=Path(__file__).with_name("sections.json"))
     parser.add_argument("--event-key", help="Shared event key from sections.json")
     parser.add_argument("--kalshi-category", action="append", help="Kalshi category, repeatable")
     parser.add_argument("--polymarket-tag", help="Polymarket tag slug")
@@ -125,30 +126,38 @@ def main():
         parser.error("Use --event-key or provide both exchange event IDs")
     outcome_aliases = {}
     if args.event_key:
-        sections_path = Path(__file__).with_name("sections.json")
-        sections = json.loads(sections_path.read_text(encoding="utf-8"))
+        sections = json.loads(args.sections_file.read_text(encoding="utf-8"))
         event = sections.get(args.event_key)
         if event is None:
             parser.error(f"Unknown event key: {args.event_key}")
         outcome_aliases = event.get("outcome_aliases", {})
-        args.kalshi_event = event["kalshi_event_ticker"]
-        args.polymarket_event = event["polymarket_event_slug"]
-    if bool(args.kalshi_event) != bool(args.polymarket_event):
+        args.kalshi_event = event.get("kalshi_event_ticker")
+        args.polymarket_event = event.get("polymarket_event_slug")
+    if args.event_key and not (args.kalshi_event or args.polymarket_event):
+        parser.error("This Sections entry has no exchange event ID")
+    if not args.event_key and bool(args.kalshi_event) != bool(args.polymarket_event):
         parser.error("Provide both event IDs for an event-first run")
-    if args.kalshi_event and args.kalshi_category:
+    if (args.kalshi_event or args.polymarket_event) and args.kalshi_category:
         parser.error("Use an event lookup or section filters")
     if args.limit < 1:
         parser.error("--limit must be positive")
 
-    if args.kalshi_event:
-        kalshi_event = get_json(
-            f"{KALSHI_API}/events/{args.kalshi_event}", with_nested_markets="true",
-        )["event"]
-        polymarket_event = get_json(f"{POLYMARKET_API}/events/slug/{args.polymarket_event}")
-        kalshi = list(kalshi_event_listings(kalshi_event))
-        polymarket = list(polymarket_event_listings(polymarket_event))
-        if not kalshi or not polymarket:
-            raise RuntimeError("Both events must have active binary contracts")
+    if args.kalshi_event or args.polymarket_event:
+        kalshi, polymarket = [], []
+        if args.kalshi_event:
+            kalshi_event = get_json(
+                f"{KALSHI_API}/events/{args.kalshi_event}", with_nested_markets="true",
+            )["event"]
+            kalshi = list(kalshi_event_listings(kalshi_event))
+            if not kalshi:
+                raise RuntimeError("The Kalshi event has no active binary contracts")
+        if args.polymarket_event:
+            polymarket_event = get_json(
+                f"{POLYMARKET_API}/events/slug/{args.polymarket_event}",
+            )
+            polymarket = list(polymarket_event_listings(polymarket_event))
+            if not polymarket:
+                raise RuntimeError("The Polymarket event has no active binary contracts")
     else:
         kalshi = kalshi_listings(args.limit, args.kalshi_category or ["Politics", "Elections"])
         polymarket = polymarket_listings(args.limit, args.polymarket_tag or "politics")
