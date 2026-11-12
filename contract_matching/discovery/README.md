@@ -14,7 +14,7 @@ Start Kafka and install the [Python Kafka client](../../streaming/kafka/requirem
 From the repository root, run the collector and copy the topic it prints.
 
 ```sh
-python3 contract_matching/politics/publish_contract_listings.py --broker 127.0.0.1:9092
+python3 contract_matching/discovery/publish_contract_listings.py --broker 127.0.0.1:9092
 ```
 
 Use Spark 4.2.0 with Scala 2.13 and Java 21 for the ranking job. Install NumPy
@@ -24,8 +24,8 @@ in the Python environment Spark uses (`python3 -m pip install numpy`). Pass
 ```sh
 spark-submit --master 'local[2]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
-  contract_matching/politics/rank_contract_pairs.py \
-  --topic YOUR_TOPIC --output politics-candidates.json
+  contract_matching/discovery/rank_contract_pairs.py \
+  --topic YOUR_TOPIC --output contract-candidates.json
 ```
 
 Spark fits TF-IDF across both exchanges' titles and outcome labels. The demo
@@ -40,7 +40,7 @@ election year, and office before scoring pairs.
 With Kafka running and the same Python and Spark setup, run from the repo root.
 
 ```sh
-MIN_SIMILARITY=0.60 bash contract_matching/politics/find_candidates.sh politics-candidates.json
+MIN_SIMILARITY=0.60 bash contract_matching/discovery/find_candidates.sh contract-candidates.json
 ```
 
 The threshold applies to the full-precision score before ranking. An empty
@@ -51,14 +51,14 @@ need settlement checks before prices are compared.
 ## How the files connect
 
 ```text
+Event APIs --> discover_events.py --> sections.json
 sections.json --> publish_contract_listings.py --> Kafka
 Kafka --> rank_contract_pairs.py --> Candidate pairs JSON
 ```
 
-The publisher reuses the Kafka helpers in
-`streaming/kafka/replay_market_quotes.py`. Both scripts read from their
-inputs and produce listings or candidates. A future refresh would
-scan the exchange event APIs and add or update entries in `sections.json`.
+The crawler refreshes `sections.json`. The publisher uses the saved event
+IDs to fetch contracts and sends them to Kafka through
+`streaming/kafka/kafka_contract_records.py`.
 
 ## Compare contracts for one event
 
@@ -68,12 +68,12 @@ returned for those events. For an event outside the saved sections, supply both
 `--kalshi-event` and `--polymarket-event` directly.
 
 ```sh
-python3 contract_matching/politics/publish_contract_listings.py \
+python3 contract_matching/discovery/publish_contract_listings.py \
   --event-key us-president-2028-general
 
 spark-submit --master 'local[2]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
-  contract_matching/politics/rank_contract_pairs.py \
+  contract_matching/discovery/rank_contract_pairs.py \
   --topic YOUR_TOPIC --same-outcome --top 1000 \
   --output presidential-event-candidates.json
 ```
@@ -96,7 +96,7 @@ For a comparison scoped to a shared event, select an entry in
 [sections.json](sections.json) using `--event-key`.
 
 ```sh
-python3 contract_matching/politics/publish_contract_listings.py \
+python3 contract_matching/discovery/publish_contract_listings.py \
   --event-key nba-championship-2027
 ```
 
@@ -112,19 +112,22 @@ Run the crawler from the repo root. It saves Kalshi categories and series,
 Polymarket tags, and the event IDs needed for later requests.
 
 ```sh
-python3 contract_matching/politics/discover_events.py \
+python3 contract_matching/discovery/discover_events.py \
   --max-pages 2 --output sections-discovered.json
 ```
 
 Omit `--output` to refresh the repository's `sections.json`. The crawler
 preserves saved event links and adds unfamiliar events under keys such as
-`kalshi:KXELONMARS-99`. Discovered events keep their source labels so they can
-be searched before a shared section or counterpart has been established.
+`kalshi:KXELONMARS-99`. The crawler automatically links NBA championships and U.S. presidential
+general elections using exchange series or tags and the year in the event
+title. It saves both IDs under a shared key when exactly one listing from
+each exchange qualifies. Unrecognized or ambiguous listings stay in Sections
+for later scans. Event links still need contract settlement checks downstream.
 
 With Kafka running, fetch contracts for a discovered entry by key.
 
 ```sh
-python3 contract_matching/politics/publish_contract_listings.py \
+python3 contract_matching/discovery/publish_contract_listings.py \
   --sections-file sections-discovered.json --event-key kalshi:KXELONMARS-99
 ```
 

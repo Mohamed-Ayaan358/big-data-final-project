@@ -17,7 +17,7 @@ LISTING_SCHEMA = """
 """
 
 
-def rank_candidates(listings, top, min_similarity=0.0, same_candidate=False):
+def rank_candidates(listings, top, min_similarity=0.0, same_outcome=False):
     titles = listings.withColumn("text", F.concat_ws(" ", "event_title", "title", "yes_label"))
     features = Pipeline(stages=[
         RegexTokenizer(inputCol="text", outputCol="words", pattern=r"[^\p{L}\p{N}]+"),
@@ -27,18 +27,18 @@ def rank_candidates(listings, top, min_similarity=0.0, same_candidate=False):
         Normalizer(inputCol="tfidf", outputCol="unit_vector"),
     ]).fit(titles).transform(titles)
     vectors = features.withColumn("vector", vector_to_array("unit_vector"))
-    if same_candidate:
+    if same_outcome:
         # Treat punctuation differences such as J.D. versus JD as equivalent.
         vectors = vectors.withColumn(
-            "candidate", F.regexp_replace(F.lower(F.coalesce("outcome_label", "yes_label")), r"[^\p{L}\p{N}]", ""),
-        ).where("candidate <> ''")
+            "normalized_outcome", F.regexp_replace(F.lower(F.coalesce("outcome_label", "yes_label")), r"[^\p{L}\p{N}]", ""),
+        ).where("normalized_outcome <> ''")
     kalshi = vectors.where("exchange = 'kalshi'").alias("k")
     polymarket = vectors.where("exchange = 'polymarket'").alias("p")
 
     # The dot product of two unit vectors is their cosine similarity.
     same_event = F.col("k.event_key").eqNullSafe(F.col("p.event_key"))
-    if same_candidate:
-        same_event = same_event & (F.col("k.candidate") == F.col("p.candidate"))
+    if same_outcome:
+        same_event = same_event & (F.col("k.normalized_outcome") == F.col("p.normalized_outcome"))
     pairs = kalshi.join(polymarket, same_event)
     scored = pairs.withColumn("score", F.expr(
         "aggregate(zip_with(k.vector, p.vector, (a, b) -> a * b), "

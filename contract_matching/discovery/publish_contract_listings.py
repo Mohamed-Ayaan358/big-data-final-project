@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "streaming" / "kafka"))
-from replay_market_quotes import create_topic, publish_quotes
+from kafka_contract_records import create_topic, publish_contract_records
 
 
 KALSHI_API = "https://external-api.kalshi.com/trade-api/v2"
@@ -130,6 +130,8 @@ def main():
         event = sections.get(args.event_key)
         if event is None:
             parser.error(f"Unknown event key: {args.event_key}")
+        if event.get("link_method") == "api_metadata" and event.get("link_status") != "linked":
+            parser.error(f"Event key is {event.get('link_status')}: {args.event_key}")
         outcome_aliases = event.get("outcome_aliases", {})
         args.kalshi_event = event.get("kalshi_event_ticker")
         args.polymarket_event = event.get("polymarket_event_slug")
@@ -176,7 +178,7 @@ def main():
     ]
     topic = f"contract-listings-{uuid4().hex[:12]}"
     create_topic(args.broker, topic)
-    publish_quotes(args.broker, topic, listings)
+    publish_contract_records(args.broker, topic, listings)
     print(topic)
 
 

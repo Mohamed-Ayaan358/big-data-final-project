@@ -56,7 +56,7 @@ contracts across exchanges so Spark can compare their prices.
 
 ## Sections
 
-[Sections](contract_matching/politics/sections.json) groups events by section
+[Sections](contract_matching/discovery/sections.json) groups events by section
 and subsection. Each event stores the exchange IDs used to fetch its contracts.
 
 ```text
@@ -76,8 +76,8 @@ Using the saved 2028 presidential election IDs, we fetched **179 real listings**
 **35 same-name candidate pairs**. All remain `needs_review` pending coded
 settlement checks.
 
-[Run instructions](contract_matching/politics/README.md) ·
-[Full results](contract_matching/politics/examples/presidential-event-candidates.json)
+[Run instructions](contract_matching/discovery/README.md) ·
+[Full results](contract_matching/discovery/examples/presidential-event-candidates.json)
 
 ## Real API example
 
@@ -126,13 +126,14 @@ available size.
 | [Quote sample](streaming/kafka/examples/combined-market-quotes.json) | 20 snapshots replayed from Kafka |
 | [Contract matching](contract_matching/README.md) | Exporter reads pairs already marked verified |
 | [Spark quote comparison](streaming/spark/README.md) | Bounded Kafka replay for verified pairs |
-| [Contract discovery and ranking](contract_matching/politics/README.md) | Tested saved events in Politics and Sports through Kafka and Spark TF-IDF |
-| [NBA example](contract_matching/politics/examples/nba-section-candidates.json) | 66 real contracts and one candidate from a configured OKC alias |
-| [Event crawler](contract_matching/politics/README.md#discover-more-events) | Tested open, closed, and settled event discovery |
-| Automatic event linking, persistent contract storage, settlement checks, and historical analysis | Planned |
+| [Contract discovery and ranking](contract_matching/discovery/README.md) | Tested saved events in Politics and Sports through Kafka and Spark TF-IDF |
+| [NBA example](contract_matching/discovery/examples/nba-section-candidates.json) | 66 real contracts and one candidate from a configured OKC alias |
+| [Event crawler](contract_matching/discovery/README.md#discover-more-events) | Tested open, closed, and settled event discovery |
+| Automatic event linking | Tested for NBA championships and U.S. presidential general elections |
+| Persistent contract storage, settlement checks, and historical analysis | Planned |
 | Continuous WebSocket feeds and dashboard | Planned |
 
 ## Quick start
 
 Use the [Kafka guide](streaming/kafka/README.md) for quote collection and the
-[event-first guide](contract_matching/politics/README.md) to rank contract pairs.
+[event-first guide](contract_matching/discovery/README.md) to rank contract pairs.

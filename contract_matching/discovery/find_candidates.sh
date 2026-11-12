@@ -4,10 +4,10 @@ set -euo pipefail
 
 broker="${BROKER:-127.0.0.1:9092}"
 minimum="${MIN_SIMILARITY:-0.60}"
-output="${1:-politics-candidates.json}"
+output="${1:-contract-candidates.json}"
 
-topic=$(python3 contract_matching/politics/publish_contract_listings.py --broker "$broker" | tail -n 1)
+topic=$(python3 contract_matching/discovery/publish_contract_listings.py --broker "$broker" | tail -n 1)
 spark-submit --master 'local[2]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
-  contract_matching/politics/rank_contract_pairs.py \
+  contract_matching/discovery/rank_contract_pairs.py \
   --broker "$broker" --topic "$topic" --min-similarity "$minimum" --output "$output"

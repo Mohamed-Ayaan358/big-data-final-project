@@ -78,9 +78,9 @@ def main():
     }
 
     if args.broker:
-        from replay_market_quotes import publish_quotes
+        from kafka_contract_records import publish_contract_records
 
-        publish_quotes(args.broker, args.topic, [market_quote])
+        publish_contract_records(args.broker, args.topic, [market_quote])
 
     print(json.dumps(market_quote, indent=2))
 

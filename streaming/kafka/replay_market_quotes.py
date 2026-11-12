@@ -6,8 +6,9 @@ from datetime import datetime, timezone
 from time import monotonic
 from uuid import uuid4
 
-from confluent_kafka import Consumer, Producer
-from confluent_kafka.admin import AdminClient, NewTopic
+from confluent_kafka import Consumer
+
+from kafka_contract_records import create_topic, publish_contract_records
 
 
 def sample_quotes():
@@ -33,35 +34,6 @@ def sample_quotes():
             "best_ask": "0.53",
         },
     ]
-
-
-def create_topic(broker, topic):
-    admin = AdminClient({"bootstrap.servers": broker})
-    topics = admin.create_topics([NewTopic(topic, 1, 1)], request_timeout=10)
-    topics[topic].result()
-
-
-def publish_quotes(broker, topic, quotes):
-    producer = Producer({
-        "bootstrap.servers": broker,
-        "enable.idempotence": True,
-        "message.timeout.ms": 10000,
-    })
-    delivery_errors = []
-
-    def report_delivery(error, message):
-        if error:
-            delivery_errors.append(str(error))
-            return
-        print(f"Published {message.topic()} offset={message.offset()}")
-
-    for quote in quotes:
-        key = f"{quote['exchange']}:{quote['contract_id']}:{quote['outcome']}"
-        producer.produce(topic, key=key, value=json.dumps(quote), on_delivery=report_delivery)
-
-    pending = producer.flush(12)
-    if pending or delivery_errors:
-        raise RuntimeError(f"Kafka delivery failed: {pending} pending, {delivery_errors}")
 
 
 def read_quotes(broker, topic, count):
@@ -101,7 +73,7 @@ def main():
     quotes = sample_quotes()
 
     create_topic(args.broker, topic)
-    publish_quotes(args.broker, topic, quotes)
+    publish_contract_records(args.broker, topic, quotes)
     replayed_quotes = read_quotes(args.broker, topic, len(quotes))
 
     if replayed_quotes != quotes:
