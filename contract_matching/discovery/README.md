@@ -140,3 +140,29 @@ entry. The page limit applies to each status scan. Entries outside the scanned
 pages keep their previous status. These records are event metadata for
 historical discovery. Fetching expired contracts or historical trades is a
 separate step.
+
+### Find candidate events across sections
+
+The crawler maps Kalshi categories and Polymarket tags to shared sections
+before scoring candidates. Within a section, it scores titles using weighted
+word overlap. When both listings provide subtitles, subtitle overlap counts
+for 20% of the score and conflicting numeric tokens exclude the pair. When
+either subtitle is absent, the title supplies the full score.
+Use `--report event-candidates.json` to save pairs scoring at least 0.55.
+The report distinguishes candidates from saved links. Generic automatic links
+require one identical title per exchange after normalizing case and whitespace,
+an explicit year, compatible section labels, and agreement between subtitles
+when both are supplied. Existing family
+rules can link titles that use different wording.
+
+Use `--from-sections saved-sections.json` to repeat matching on the same API
+snapshot. Unlinked candidates remain searchable for future scans.
+
+### Search Polymarket from Kalshi events
+
+Add `--search-limit 100` to search Polymarket for up to 100 open Kalshi
+events. Each event supplies its title and a shorter keyword query. The crawler
+deduplicates returned open events by slug and applies the same linking rules
+to the expanded set. Use `--report event-candidates.json` to see which slugs
+each search returned and whether it found a counterpart linked by the code.
+Use `--from-sections` to compare search against an existing snapshot.

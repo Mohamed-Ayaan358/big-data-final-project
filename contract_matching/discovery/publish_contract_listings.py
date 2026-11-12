@@ -130,7 +130,7 @@ def main():
         event = sections.get(args.event_key)
         if event is None:
             parser.error(f"Unknown event key: {args.event_key}")
-        if event.get("link_method") == "api_metadata" and event.get("link_status") != "linked":
+        if event.get("link_method") in {"api_metadata", "exact_title"} and event.get("link_status") != "linked":
             parser.error(f"Event key is {event.get('link_status')}: {args.event_key}")
         outcome_aliases = event.get("outcome_aliases", {})
         args.kalshi_event = event.get("kalshi_event_ticker")
