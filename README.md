@@ -15,7 +15,7 @@ Kalshi + Polymarket APIs
   +-- Active listings --> Sections ------------> Parquet snapshots     |
   |                              |                                      |
   |                              v                                      |
-  |                   Find overlapping event keys                       |
+  |                   Search Gamma for Kalshi events                       |
   |                              |                                      |
   |                              v                                      |
   |                   Fetch contracts for shared events                  |
@@ -129,7 +129,7 @@ available size.
 | [Contract discovery and ranking](contract_matching/discovery/README.md) | Tested saved events in Politics and Sports through Kafka and Spark TF-IDF |
 | [NBA example](contract_matching/discovery/examples/nba-section-candidates.json) | 66 real contracts and one candidate from a configured OKC alias |
 | [Event crawler](contract_matching/discovery/README.md#discover-more-events) | Tested open, closed, and settled event discovery |
-| Automatic event linking | Tested for NBA championships and U.S. presidential general elections |
+| Automatic event linking | Live crawls search Gamma for up to 100 Kalshi events, then link pairs scoring at least 0.90 |
 | Persistent contract storage, settlement checks, and historical analysis | Planned |
 | Continuous WebSocket feeds and dashboard | Planned |
 

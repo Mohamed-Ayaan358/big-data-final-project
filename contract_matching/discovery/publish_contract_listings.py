@@ -37,6 +37,7 @@ def kalshi_event_listings(event):
             "event_title": event["title"],
             "title": market["title"],
             "yes_label": market.get("yes_sub_title"),
+            "rules_primary": market.get("rules_primary"),
             "rules": " ".join(filter(None, (
                 market.get("rules_primary"), market.get("rules_secondary"),
             ))),
@@ -130,7 +131,7 @@ def main():
         event = sections.get(args.event_key)
         if event is None:
             parser.error(f"Unknown event key: {args.event_key}")
-        if event.get("link_method") in {"api_metadata", "exact_title"} and event.get("link_status") != "linked":
+        if event.get("link_method") in {"api_metadata", "exact_title", "event_signature", "title_similarity"} and event.get("link_status") != "linked":
             parser.error(f"Event key is {event.get('link_status')}: {args.event_key}")
         outcome_aliases = event.get("outcome_aliases", {})
         args.kalshi_event = event.get("kalshi_event_ticker")

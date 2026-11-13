@@ -108,21 +108,20 @@ comparisons to the same event and keeps the results pending settlement checks.
 
 ## Discover more events
 
-Run the crawler from the repo root. It saves Kalshi categories and series,
-Polymarket tags, and the event IDs needed for later requests.
+Run the crawler from the repo root. By default it searches Gamma for up to
+100 open Kalshi events before matching the combined listings. It saves
+the source categories, tags, and IDs needed for later requests.
 
 ```sh
 python3 contract_matching/discovery/discover_events.py \
-  --max-pages 2 --output sections-discovered.json
+  --output sections-discovered.json --report event-candidates.json
 ```
 
 Omit `--output` to refresh the repository's `sections.json`. The crawler
 preserves saved event links and adds unfamiliar events under keys such as
-`kalshi:KXELONMARS-99`. The crawler automatically links NBA championships and U.S. presidential
-general elections using exchange series or tags and the year in the event
-title. It saves both IDs under a shared key when exactly one listing from
-each exchange qualifies. Unrecognized or ambiguous listings stay in Sections
-for later scans. Event links still need contract settlement checks downstream.
+`kalshi:KXELONMARS-99`. The matcher applies the same checks across sections.
+Listings with insufficient or conflicting evidence stay available for later
+scans. Contract settlement checks still follow event linking.
 
 With Kafka running, fetch contracts for a discovered entry by key.
 
@@ -143,26 +142,78 @@ separate step.
 
 ### Find candidate events across sections
 
-The crawler maps Kalshi categories and Polymarket tags to shared sections
-before scoring candidates. Within a section, it scores titles using weighted
-word overlap. When both listings provide subtitles, subtitle overlap counts
-for 20% of the score and conflicting numeric tokens exclude the pair. When
-either subtitle is absent, the title supplies the full score.
-Use `--report event-candidates.json` to save pairs scoring at least 0.55.
-The report distinguishes candidates from saved links. Generic automatic links
-require one identical title per exchange after normalizing case and whitespace,
-an explicit year, compatible section labels, and agreement between subtitles
-when both are supplied. Existing family
-rules can link titles that use different wording.
+The crawler ranks titles by weighted word overlap across sections. It also
+uses subtitles when both exchanges supply them. Conflicting years or subtitle
+numbers exclude a pair. A candidate scoring at least 0.90 qualifies for an
+automatic event link. If multiple candidates share an exchange event, the
+highest-scoring pair gets priority because Sections stores one ID per exchange.
+Contract settlement is checked separately.
+The report keeps unlinked candidates visible.
 
 Use `--from-sections saved-sections.json` to repeat matching on the same API
 snapshot. Unlinked candidates remain searchable for future scans.
 
 ### Search Polymarket from Kalshi events
 
-Add `--search-limit 100` to search Polymarket for up to 100 open Kalshi
-events. Each event supplies its title and a shorter keyword query. The crawler
+A live crawl searches Polymarket for up to 100 open Kalshi events by default.
+Use `--search-limit` to change that count or set it to zero to skip search. Each event supplies its title and a shorter keyword query. The crawler
 deduplicates returned open events by slug and applies the same linking rules
 to the expanded set. Use `--report event-candidates.json` to see which slugs
 each search returned and whether it found a counterpart linked by the code.
 Use `--from-sections` to compare search against an existing snapshot.
+
+### Start with Polymarket
+
+Use `--polymarket-first` to look up Polymarket events in a local index of
+Kalshi listings. This mode scans at least 10 Kalshi pages by default and
+uses the same automatic linking checks. Use `--kalshi-pages` to set the
+Kalshi page count. The Polymarket search API is optional in this mode.
+Set `--search-limit` to also run the Kalshi-to-Polymarket API search.
+
+```sh
+python3 contract_matching/discovery/discover_events.py \
+  --polymarket-first --max-pages 3 \
+  --output sections-discovered.json --report polymarket-first-results.json
+```
+
+### Compare contracts under proposed events
+
+Pass a crawler report to fetch each distinct event once and compare its active
+binary contracts in Spark.
+
+```sh
+spark-submit --master 'local[2]' contract_matching/discovery/compare_event_contracts.py \
+  event-candidates.json --contracts contracts.json --output contract-evidence.json
+```
+
+Reuse the contract snapshot to rerun the analysis without API calls. Use a
+new snapshot path to refresh the contracts. The report ranks up to three
+contract pairs per proposed event pair using YES labels, question overlap,
+and rule overlap. All results remain unverified until settlement equivalence
+is established.
+
+Add `--direct` to compare all Kalshi and Polymarket contracts in the snapshot,
+including contracts whose parent events were never proposed as a pair. Spark
+scores the Polymarket question against Kalshi's primary rule. For older
+snapshots it uses the first sentence of Kalshi's combined rules. It filters
+conflicting specific YES labels and explicit numbers when both sides have
+them, then keeps up to three candidates per Kalshi contract. The report
+marks candidates outside the original event pairs. The snapshot still covers
+the events from the crawler report, and settlement status remains unverified.
+
+### Link events using contract outcomes
+
+After fetching the contract snapshot, run:
+
+```sh
+python3 contract_matching/discovery/link_events_by_outcomes.py event-candidates.json \
+  --contracts contracts.json --sections sections-discovered.json \
+  --output sections-linked.json --report event-link-evidence.json
+```
+
+The linker requires at least three distinct shared outcome labels, at least
+75% coverage of the larger outcome list, and supporting wording in the
+contract questions and rules for at least 75% of shared labels. Each event
+must have exactly one eligible counterpart. Use the resulting event key with
+`publish_contract_listings.py --sections-file sections-linked.json --event-key KEY`.
+These links identify parent events. Settlement remains unverified.
