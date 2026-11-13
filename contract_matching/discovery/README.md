@@ -162,6 +162,12 @@ to the expanded set. Use `--report event-candidates.json` to see which slugs
 each search returned and whether it found a counterpart linked by the code.
 Use `--from-sections` to compare search against an existing snapshot.
 
+In a [benchmark on 101 real Kalshi events](examples/targeted-gamma-benchmark.json),
+targeted Gamma search raised the number of automatic event links from two to
+five at the same 0.90 cutoff. It found the Georgia listing that the saved
+Polymarket pages had missed. The count measures event links before settlement
+verification.
+
 ### Start with Polymarket
 
 Use `--polymarket-first` to look up Polymarket events in a local index of

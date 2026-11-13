@@ -1,0 +1,1665 @@
+{
+  "baseline_links": [
+    {
+      "title": "Vermont presidential election winner?",
+      "section": "Elections",
+      "kalshi_event_ticker": "KXPRESSTATE-VT-28",
+      "polymarket_event_slug": "2028-presidential-election-vermont-winner",
+      "sources": {
+        "kalshi": {
+          "title": "Vermont presidential election winner?",
+          "subtitle": "Vermont",
+          "status": "open",
+          "category": "Elections",
+          "series_ticker": "KXPRESSTATE"
+        },
+        "polymarket": {
+          "title": "2028 Presidential Election: Vermont Winner",
+          "subtitle": null,
+          "status": "open",
+          "tags": [
+            {
+              "label": "vermont",
+              "slug": "vermont"
+            },
+            {
+              "label": "Politics",
+              "slug": "politics"
+            },
+            {
+              "label": "Elections",
+              "slug": "elections"
+            },
+            {
+              "label": "US Election",
+              "slug": "us-presidential-election"
+            },
+            {
+              "label": "2028 Election",
+              "slug": "2028-election"
+            },
+            {
+              "label": "2028 presidential election",
+              "slug": "2028-presidential-election"
+            },
+            {
+              "label": "State Presidential Election",
+              "slug": "state-presidential-election"
+            }
+          ]
+        }
+      },
+      "link_method": "title_similarity",
+      "similarity": 0.9917,
+      "link_status": "linked"
+    },
+    {
+      "title": "Missouri presidential election winner?",
+      "section": "Elections",
+      "kalshi_event_ticker": "KXPRESSTATE-MO-28",
+      "polymarket_event_slug": "2028-presidential-election-missouri-winner",
+      "sources": {
+        "kalshi": {
+          "title": "Missouri presidential election winner?",
+          "subtitle": "Missouri",
+          "status": "open",
+          "category": "Elections",
+          "series_ticker": "KXPRESSTATE"
+        },
+        "polymarket": {
+          "title": "2028 Presidential Election: Missouri Winner",
+          "subtitle": null,
+          "status": "open",
+          "tags": [
+            {
+              "label": "Missouri",
+              "slug": "missouri"
+            },
+            {
+              "label": "Politics",
+              "slug": "politics"
+            },
+            {
+              "label": "Elections",
+              "slug": "elections"
+            },
+            {
+              "label": "US Election",
+              "slug": "us-presidential-election"
+            },
+            {
+              "label": "2028 Election",
+              "slug": "2028-election"
+            },
+            {
+              "label": "2028 presidential election",
+              "slug": "2028-presidential-election"
+            },
+            {
+              "label": "State Presidential Election",
+              "slug": "state-presidential-election"
+            }
+          ]
+        }
+      },
+      "link_method": "title_similarity",
+      "similarity": 0.9908,
+      "link_status": "linked"
+    }
+  ],
+  "targeted_links": [
+    {
+      "title": "Will OpenAI or Anthropic IPO first?",
+      "section": "Financials",
+      "kalshi_event_ticker": "KXOAIANTH-40",
+      "polymarket_event_slug": "will-anthropic-or-openai-ipo-first",
+      "sources": {
+        "kalshi": {
+          "title": "Will OpenAI or Anthropic IPO first?",
+          "subtitle": "Before 2040",
+          "status": "open",
+          "category": "Financials",
+          "series_ticker": "KXOAIANTH"
+        },
+        "polymarket": {
+          "title": "Will Anthropic or OpenAI IPO first?",
+          "subtitle": null,
+          "status": "open",
+          "tags": [
+            {
+              "label": "sam altman",
+              "slug": "sam-altman"
+            },
+            {
+              "label": "OpenAI",
+              "slug": "openai"
+            },
+            {
+              "label": "Business",
+              "slug": "business"
+            },
+            {
+              "label": "IPOs",
+              "slug": "ipos"
+            },
+            {
+              "label": "IPO",
+              "slug": "ipo"
+            },
+            {
+              "label": "Finance",
+              "slug": "finance"
+            },
+            {
+              "label": "AI",
+              "slug": "ai"
+            },
+            {
+              "label": "Claude 5",
+              "slug": "claude-5"
+            },
+            {
+              "label": "OpenAI IPO",
+              "slug": "openai-ipo"
+            },
+            {
+              "label": "Anthropic IPO",
+              "slug": "anthropic-ipo"
+            },
+            {
+              "label": "Anthropic",
+              "slug": "anthropic"
+            }
+          ]
+        }
+      },
+      "link_method": "title_similarity",
+      "similarity": 1.0,
+      "link_status": "linked"
+    },
+    {
+      "title": "Vermont presidential election winner?",
+      "section": "Elections",
+      "kalshi_event_ticker": "KXPRESSTATE-VT-28",
+      "polymarket_event_slug": "2028-presidential-election-vermont-winner",
+      "sources": {
+        "kalshi": {
+          "title": "Vermont presidential election winner?",
+          "subtitle": "Vermont",
+          "status": "open",
+          "category": "Elections",
+          "series_ticker": "KXPRESSTATE"
+        },
+        "polymarket": {
+          "title": "2028 Presidential Election: Vermont Winner",
+          "subtitle": null,
+          "status": "open",
+          "tags": [
+            {
+              "label": "vermont",
+              "slug": "vermont"
+            },
+            {
+              "label": "Politics",
+              "slug": "politics"
+            },
+            {
+              "label": "Elections",
+              "slug": "elections"
+            },
+            {
+              "label": "US Election",
+              "slug": "us-presidential-election"
+            },
+            {
+              "label": "2028 Election",
+              "slug": "2028-election"
+            },
+            {
+              "label": "2028 presidential election",
+              "slug": "2028-presidential-election"
+            },
+            {
+              "label": "State Presidential Election",
+              "slug": "state-presidential-election"
+            }
+          ]
+        }
+      },
+      "link_method": "title_similarity",
+      "similarity": 0.9916,
+      "link_status": "linked"
+    },
+    {
+      "title": "Missouri presidential election winner?",
+      "section": "Elections",
+      "kalshi_event_ticker": "KXPRESSTATE-MO-28",
+      "polymarket_event_slug": "2028-presidential-election-missouri-winner",
+      "sources": {
+        "kalshi": {
+          "title": "Missouri presidential election winner?",
+          "subtitle": "Missouri",
+          "status": "open",
+          "category": "Elections",
+          "series_ticker": "KXPRESSTATE"
+        },
+        "polymarket": {
+          "title": "2028 Presidential Election: Missouri Winner",
+          "subtitle": null,
+          "status": "open",
+          "tags": [
+            {
+              "label": "Missouri",
+              "slug": "missouri"
+            },
+            {
+              "label": "Politics",
+              "slug": "politics"
+            },
+            {
+              "label": "Elections",
+              "slug": "elections"
+            },
+            {
+              "label": "US Election",
+              "slug": "us-presidential-election"
+            },
+            {
+              "label": "2028 Election",
+              "slug": "2028-election"
+            },
+            {
+              "label": "2028 presidential election",
+              "slug": "2028-presidential-election"
+            },
+            {
+              "label": "State Presidential Election",
+              "slug": "state-presidential-election"
+            }
+          ]
+        }
+      },
+      "link_method": "title_similarity",
+      "similarity": 0.9906,
+      "link_status": "linked"
+    },
+    {
+      "title": "Georgia presidential election winner?",
+      "section": "Elections",
+      "kalshi_event_ticker": "KXPRESSTATE-GA-28",
+      "polymarket_event_slug": "2028-presidential-election-georgia-winner",
+      "sources": {
+        "kalshi": {
+          "title": "Georgia presidential election winner?",
+          "subtitle": "Georgia",
+          "status": "open",
+          "category": "Elections",
+          "series_ticker": "KXPRESSTATE"
+        },
+        "polymarket": {
+          "title": "2028 Presidential Election: Georgia Winner",
+          "subtitle": null,
+          "status": "open",
+          "tags": [
+            {
+              "label": "georgia",
+              "slug": "georgia"
+            },
+            {
+              "label": "Politics",
+              "slug": "politics"
+            },
+            {
+              "label": "Elections",
+              "slug": "elections"
+            },
+            {
+              "label": "US Election",
+              "slug": "us-presidential-election"
+            },
+            {
+              "label": "2028 presidential election",
+              "slug": "2028-presidential-election"
+            },
+            {
+              "label": "State Presidential Election",
+              "slug": "state-presidential-election"
+            },
+            {
+              "label": "2028 Election",
+              "slug": "2028-election"
+            }
+          ]
+        }
+      },
+      "link_method": "title_similarity",
+      "similarity": 0.9903,
+      "link_status": "linked"
+    },
+    {
+      "title": "Who will be the next CEO of JPMorgan Chase?",
+      "section": "Financials",
+      "kalshi_event_ticker": "KXNEWROLEJP-35DEC",
+      "polymarket_event_slug": "next-ceo-of-jpmorgan-chase-20260625175304642",
+      "sources": {
+        "kalshi": {
+          "title": "Who will be the next CEO of JPMorgan Chase?",
+          "subtitle": "JPMorgan Chase",
+          "status": "open",
+          "category": "Financials",
+          "series_ticker": "KXNEWROLEJP"
+        },
+        "polymarket": {
+          "title": "Next CEO of JPMorgan Chase? ",
+          "subtitle": null,
+          "status": "open",
+          "tags": [
+            {
+              "label": "JPM",
+              "slug": "jpm"
+            },
+            {
+              "label": "Culture",
+              "slug": "pop-culture"
+            },
+            {
+              "label": "Business",
+              "slug": "business"
+            },
+            {
+              "label": "banking industry",
+              "slug": "banking-industry"
+            }
+          ]
+        }
+      },
+      "link_method": "title_similarity",
+      "similarity": 0.9402,
+      "link_status": "linked"
+    }
+  ],
+  "search_requests": 197,
+  "searches": [
+    {
+      "kalshi_event_ticker": "KXELONMARS-99",
+      "kalshi_title": "Will Elon Musk visit Mars in his lifetime?",
+      "queries": [
+        "Will Elon Musk visit Mars in his lifetime?",
+        "elon musk visit mars his lifetime 2099"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNEXTNATOSECGEN-99",
+      "kalshi_title": "Who will be the next Secretary General of NATO?",
+      "queries": [
+        "Who will be the next Secretary General of NATO?",
+        "be next secretary general nato 1 2099"
+      ],
+      "retrieved_slugs": [
+        "next-secretary-general-of-the-united-nations",
+        "who-will-be-the-next-secretary-general-of-the-un"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNEWPOPE-70",
+      "kalshi_title": "Who will the next Pope be?",
+      "queries": [
+        "Who will the next Pope be?",
+        "next pope be 2070"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXWARMING-50",
+      "kalshi_title": "Will the world pass 2 degrees Celsius over pre-industrial levels before 2050?",
+      "queries": [
+        "Will the world pass 2 degrees Celsius over pre-industrial levels before 2050?",
+        "world pass 2 degrees celsius over pre industrial"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXMARSVRAIL-50",
+      "kalshi_title": "Will a human land on Mars before California starts high-speed rail?",
+      "queries": [
+        "Will a human land on Mars before California starts high-speed rail?",
+        "human land mars before california starts high speed 2050"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXERUPTSUPER-0",
+      "kalshi_title": "Will a supervolcano erupt before 2050?",
+      "queries": [
+        "Will a supervolcano erupt before 2050?",
+        "supervolcano erupt before 2050"
+      ],
+      "retrieved_slugs": [
+        "which-dota-2-teams-will-make-a-roster-change-before-2027-1792421285780",
+        "which-teams-will-make-a-roster-change-before-december-20260806154016844",
+        "will-wildberries-announce-bankruptcy-before-2027-20260723171611669"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXCOLONIZEMARS-50",
+      "kalshi_title": "Will humans colonize Mars before 2050?",
+      "queries": [
+        "Will humans colonize Mars before 2050?",
+        "humans colonize mars before 2050"
+      ],
+      "retrieved_slugs": [
+        "over-30m-humans-verified-on-world-network-by-december-31"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXPERSONPRESMAM-45",
+      "kalshi_title": "Will Zohran Mamdani become President of the United States before Jan 22, 2045?",
+      "queries": [
+        "Will Zohran Mamdani become President of the United States before Jan 22, 2045?",
+        "zohran mamdani become president united states before jan"
+      ],
+      "retrieved_slugs": [
+        "democratic-presidential-nominee-2028",
+        "democratic-vp-nominee-2028",
+        "presidential-election-winner-2028",
+        "time-person-of-the-year-2026",
+        "who-will-announce-presidential-run-before-2027",
+        "who-will-announce-presidential-run-before-2028-20260803142755224",
+        "zohran-mamdani-citizenship-revoked-before-2027"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNEXTDNCCHAIR-45",
+      "kalshi_title": "Who will be the next DNC Chair?",
+      "queries": [
+        "Who will be the next DNC Chair?",
+        "be next dnc chair 1 2045"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXMILLENNIUMNEXT-45",
+      "kalshi_title": "Which Millennium Prize Problem will be solved next?",
+      "queries": [
+        "Which Millennium Prize Problem will be solved next?",
+        "which millennium prize problem be solved next 2045"
+      ],
+      "retrieved_slugs": [
+        "which-millennium-prize-problem-will-ai-solve-next"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXXISUCCESSOR-45JAN01",
+      "kalshi_title": "Who will be named as Xi Jinping's successor?",
+      "queries": [
+        "Who will be named as Xi Jinping's successor?",
+        "be named as xi jinping s successor 1 2045"
+      ],
+      "retrieved_slugs": [
+        "will-dardo-be-named-fnatic-lol-general-manager-by"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXPERSONPRESFUENTES-45",
+      "kalshi_title": "Will Nick Fuentes become President of the United States before 2045?",
+      "queries": [
+        "Will Nick Fuentes become President of the United States before 2045?",
+        "nick fuentes become president united states before 2045"
+      ],
+      "retrieved_slugs": [
+        "who-will-trump-meet-with-in-2026"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNEXTISRAELPM-45JAN01",
+      "kalshi_title": "Who will succeed Netanyahu as Prime Minister of Israel?",
+      "queries": [
+        "Who will succeed Netanyahu as Prime Minister of Israel?",
+        "succeed netanyahu as prime minister israel 1 2045"
+      ],
+      "retrieved_slugs": [
+        "who-will-attend-a-round-of-us-iran-peace-talks-by-december-31-20260812153824803"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXG7LEADEROUT-26JUL20",
+      "kalshi_title": "Which G7 leader will leave office next?",
+      "queries": [
+        "Which G7 leader will leave office next?",
+        "which g 7 leader leave office next"
+      ],
+      "retrieved_slugs": [
+        "next-israeli-government-coalition",
+        "which-coalition-will-form-the-next-new-zealand-government",
+        "which-coalition-will-form-the-next-swedish-government",
+        "which-parties-will-be-in-next-swedish-government",
+        "which-parties-will-be-in-the-next-israeli-government",
+        "which-players-will-leave-their-team-in-2026-20260805220300453",
+        "which-teams-will-make-a-roster-change-before-december-20260806154016844"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXWCCAREERGOALS-KMBAPPE",
+      "kalshi_title": "Kylian Mbappe Total FIFA World Cup Career Goals",
+      "queries": [
+        "Kylian Mbappe Total FIFA World Cup Career Goals",
+        "kylian mbappe total fifa world cup career goals"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNFLCAREERRSHYDS-DHENRY",
+      "kalshi_title": "Derrick Henry Career Regular Season Rushing Yards",
+      "queries": [
+        "Derrick Henry Career Regular Season Rushing Yards",
+        "derrick henry career regular season rushing yards"
+      ],
+      "retrieved_slugs": [
+        "derrick-henry-rushing-touchdowns-2026-27",
+        "derrick-henry-rushing-yards-2026-27",
+        "pro-football-2026-27-1000-rushing-yards",
+        "pro-football-2026-27-rushing-yards-leader-20260715211637037",
+        "pro-football-2026-27-week-10-rushing-yards-leader",
+        "pro-football-first-rb-to-1000-rushing-yards-2026-27"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNFLCAREERRECYDS-MEVANS",
+      "kalshi_title": "Mike Evans Career Regular Season Receiving Yards",
+      "queries": [
+        "Mike Evans Career Regular Season Receiving Yards",
+        "mike evans career regular season receiving yards"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNFLCAREERPASSYDS-PMAHOMES",
+      "kalshi_title": "Patrick Mahomes Career Regular Season Passing Yards",
+      "queries": [
+        "Patrick Mahomes Career Regular Season Passing Yards",
+        "patrick mahomes career regular season passing yards"
+      ],
+      "retrieved_slugs": [
+        "pro-football-2026-27-3500-passing-yards",
+        "pro-football-2026-27-400-passing-yards-in-a-game",
+        "pro-football-2026-27-passing-yards-leader-20260715211220967",
+        "pro-football-2026-27-week-10-passing-yards-leader"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNFLCAREERPASSYDS-JALLEN",
+      "kalshi_title": "Josh Allen Career Regular Season Passing Yards",
+      "queries": [
+        "Josh Allen Career Regular Season Passing Yards",
+        "josh allen career regular season passing yards"
+      ],
+      "retrieved_slugs": [
+        "nba-2026-27-rpg-leader",
+        "pro-football-2026-27-ap-defensive-player-of-the-year-winner"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNFLENDSTREAK-40NYJ",
+      "kalshi_title": "New York J: To Break Playoff Drought",
+      "queries": [
+        "New York J: To Break Playoff Drought",
+        "new york j break playoff drought"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXRIEMANNRES-40",
+      "kalshi_title": "When will the Riemann Hypothesis be resolved?",
+      "queries": [
+        "When will the Riemann Hypothesis be resolved?",
+        "when riemann hypothesis be resolved 2040"
+      ],
+      "retrieved_slugs": [
+        "golden-globes-2027-best-original-song-motion-picture-nominees",
+        "oscars-2027-best-original-song-nominations-20261013180153422"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXMILLENNIUMALL-40",
+      "kalshi_title": "When will all Millennium Prize Problems be solved?",
+      "queries": [
+        "When will all Millennium Prize Problems be solved?",
+        "when all millennium prize problems be solved 2040"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXRAMPBREX-40",
+      "kalshi_title": "Will Ramp or Brex IPO first?",
+      "queries": [
+        "Will Ramp or Brex IPO first?",
+        "ramp or brex ipo first 2040"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXOAIANTH-40",
+      "kalshi_title": "Will OpenAI or Anthropic IPO first?",
+      "queries": [
+        "Will OpenAI or Anthropic IPO first?",
+        "openai or anthropic ipo first 2040"
+      ],
+      "retrieved_slugs": [
+        "will-anthropic-or-openai-ipo-first"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFUSION",
+      "kalshi_title": "When will nuclear fusion be achieved?",
+      "queries": [
+        "When will nuclear fusion be achieved?",
+        "when nuclear fusion be achieved"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXDEELRIP-40",
+      "kalshi_title": "Will Deel or Rippling IPO first?",
+      "queries": [
+        "Will Deel or Rippling IPO first?",
+        "deel or rippling ipo first 2040"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXGDPYEAR-36",
+      "kalshi_title": "US real GDP growth in 2036?",
+      "queries": [
+        "US real GDP growth in 2036?",
+        "us real gdp growth 2036"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXUSCPIYEAR-37FEB01",
+      "kalshi_title": "US headline CPI inflation in December 2036",
+      "queries": [
+        "US headline CPI inflation in December 2036",
+        "us headline cpi inflation december 2036"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNOMGDPGROWTH-37JAN28",
+      "kalshi_title": "US nominal GDP growth in 2036",
+      "queries": [
+        "US nominal GDP growth in 2036",
+        "us nominal gdp growth 2036"
+      ],
+      "retrieved_slugs": [
+        "age-of-2028-democratic-presidential-nominee",
+        "democratic-vp-nominee-2028",
+        "republican-vp-nominee-2028",
+        "will-the-2028-democratic-presidential-nominee-be-a-woman",
+        "will-the-2028-republican-presidential-nominee-be-a-woman",
+        "will-trumps-first-endorsement-before-the-primaries-be-the-2028-gop-nominee-20260730151739851"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXU3EOY-37JAN09",
+      "kalshi_title": "US unemployment rate at year-end 2036",
+      "queries": [
+        "US unemployment rate at year-end 2036",
+        "us unemployment rate at year end 2036"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXLFPRATEEOY-37JAN09",
+      "kalshi_title": "US labor force participation rate at year-end 2036",
+      "queries": [
+        "US labor force participation rate at year-end 2036",
+        "us labor force participation rate at year end"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFEDFUNDSYEAR-37JAN01",
+      "kalshi_title": "Fed funds rate at end of 2036",
+      "queries": [
+        "Fed funds rate at end of 2036",
+        "fed funds rate at end 2036 31"
+      ],
+      "retrieved_slugs": [
+        "what-will-the-fed-rate-be-at-the-end-of-2026"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXGDPYEAR-35",
+      "kalshi_title": "US real GDP growth in 2035?",
+      "queries": [
+        "US real GDP growth in 2035?",
+        "us real gdp growth 2035"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXUSCPIYEAR-36FEB01",
+      "kalshi_title": "US headline CPI inflation in December 2035",
+      "queries": [
+        "US headline CPI inflation in December 2035",
+        "us headline cpi inflation december 2035"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNOMGDPGROWTH-36JAN28",
+      "kalshi_title": "US nominal GDP growth in 2035",
+      "queries": [
+        "US nominal GDP growth in 2035",
+        "us nominal gdp growth 2035"
+      ],
+      "retrieved_slugs": [
+        "age-of-2028-democratic-presidential-nominee",
+        "democratic-vp-nominee-2028",
+        "republican-vp-nominee-2028",
+        "will-the-2028-democratic-presidential-nominee-be-a-woman",
+        "will-the-2028-republican-presidential-nominee-be-a-woman",
+        "will-trumps-first-endorsement-before-the-primaries-be-the-2028-gop-nominee-20260730151739851"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXU3EOY-36JAN04",
+      "kalshi_title": "US unemployment rate at year-end 2035",
+      "queries": [
+        "US unemployment rate at year-end 2035",
+        "us unemployment rate at year end 2035"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXLFPRATEEOY-36JAN04",
+      "kalshi_title": "US labor force participation rate at year-end 2035",
+      "queries": [
+        "US labor force participation rate at year-end 2035",
+        "us labor force participation rate at year end"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFEDFUNDSYEAR-36JAN01",
+      "kalshi_title": "Fed funds rate at end of 2035",
+      "queries": [
+        "Fed funds rate at end of 2035",
+        "fed funds rate at end 2035 31"
+      ],
+      "retrieved_slugs": [
+        "what-will-the-fed-rate-be-at-the-end-of-2026",
+        "what-will-the-fed-rate-be-at-the-end-of-2027"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXPGAFUTURE-36MRUS",
+      "kalshi_title": "Miles Russell: Golf Majors before 2036",
+      "queries": [
+        "Miles Russell: Golf Majors before 2036",
+        "miles russell golf majors before 2036"
+      ],
+      "retrieved_slugs": [
+        "2026-austin-championship-third-round-leader",
+        "2026-austin-championship-top20",
+        "2026-austin-championship-winner"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXPGAFUTURE-36JKOI",
+      "kalshi_title": "Jackson Koivun: Golf Majors before 2036",
+      "queries": [
+        "Jackson Koivun: Golf Majors before 2036",
+        "jackson koivun golf majors before 2036"
+      ],
+      "retrieved_slugs": [
+        "first-player-to-win-their-first-major-in-2027"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNEWROLEJP-35DEC",
+      "kalshi_title": "Who will be the next CEO of JPMorgan Chase?",
+      "queries": [
+        "Who will be the next CEO of JPMorgan Chase?",
+        "be next ceo jpmorgan chase"
+      ],
+      "retrieved_slugs": [
+        "next-ceo-of-jpmorgan-chase-20260625175304642"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNEWROLEGS-35DEC",
+      "kalshi_title": "Who will be the next CEO of Goldman Sachs?",
+      "queries": [
+        "Who will be the next CEO of Goldman Sachs?",
+        "be next ceo goldman sachs 2035"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXPOPCHANGESTATE10-35",
+      "kalshi_title": "Will any U.S. state experience a population decrease of at least 10% between 2025 and 2035?",
+      "queries": [
+        "Will any U.S. state experience a population decrease of at least 10% between 2025 and 2035?",
+        "any u s state experience population decrease at"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXEARTHQUAKECALIFORNIA-35",
+      "kalshi_title": "Will there be an at least 8.0 magnitude earthquake in California before 2035?",
+      "queries": [
+        "Will there be an at least 8.0 magnitude earthquake in California before 2035?",
+        "there be at least 8.0 magnitude earthquake california"
+      ],
+      "retrieved_slugs": [
+        "how-many-uk-parliamentary-by-elections-in-2026-20260708164636512"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXGDPYEAR-34",
+      "kalshi_title": "US real GDP growth in 2034?",
+      "queries": [
+        "US real GDP growth in 2034?",
+        "us real gdp growth 2034"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXUSCPIYEAR-35FEB01",
+      "kalshi_title": "US headline CPI inflation in December 2034",
+      "queries": [
+        "US headline CPI inflation in December 2034",
+        "us headline cpi inflation december 2034"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNOMGDPGROWTH-35JAN28",
+      "kalshi_title": "US nominal GDP growth in 2034",
+      "queries": [
+        "US nominal GDP growth in 2034",
+        "us nominal gdp growth 2034"
+      ],
+      "retrieved_slugs": [
+        "age-of-2028-democratic-presidential-nominee",
+        "democratic-vp-nominee-2028",
+        "republican-vp-nominee-2028",
+        "will-the-2028-democratic-presidential-nominee-be-a-woman",
+        "will-the-2028-republican-presidential-nominee-be-a-woman",
+        "will-trumps-first-endorsement-before-the-primaries-be-the-2028-gop-nominee-20260730151739851"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXU3EOY-35JAN05",
+      "kalshi_title": "US unemployment rate at year-end 2034",
+      "queries": [
+        "US unemployment rate at year-end 2034",
+        "us unemployment rate at year end 2034"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXLFPRATEEOY-35JAN05",
+      "kalshi_title": "US labor force participation rate at year-end 2034",
+      "queries": [
+        "US labor force participation rate at year-end 2034",
+        "us labor force participation rate at year end"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNEXTUKPRIMEMIN-35JAN01",
+      "kalshi_title": "Who will be the next Prime Minister of the UK?",
+      "queries": [
+        "Who will be the next Prime Minister of the UK?",
+        "be next prime minister uk 1 2035"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFEDFUNDSYEAR-35JAN01",
+      "kalshi_title": "Fed funds rate at end of 2034",
+      "queries": [
+        "Fed funds rate at end of 2034",
+        "fed funds rate at end 2034 31"
+      ],
+      "retrieved_slugs": [
+        "what-will-the-fed-rate-be-at-the-end-of-2026",
+        "what-will-the-fed-rate-be-at-the-end-of-2027"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXROBOTMARS-35",
+      "kalshi_title": "Will a humanoid robot walk on Mars before a human does?",
+      "queries": [
+        "Will a humanoid robot walk on Mars before a human does?",
+        "humanoid robot walk mars before human does 2035"
+      ],
+      "retrieved_slugs": [
+        "will-tesla-release-optimus-by-june-30-2026"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXPERFORMBONDSONG-35",
+      "kalshi_title": "Next James Bond film: Artist performing the James Bond Theme",
+      "queries": [
+        "Next James Bond film: Artist performing the James Bond Theme",
+        "next james bond film artist performing james bond 2035"
+      ],
+      "retrieved_slugs": [
+        "next-james-bond-actor-398",
+        "next-james-bond-announced-by"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXJOHNNYDEPP-35",
+      "kalshi_title": "Next Pirates of the Caribbean film: Will Johnny Depp be cast?",
+      "queries": [
+        "Next Pirates of the Caribbean film: Will Johnny Depp be cast?",
+        "next pirates caribbean film johnny depp be cast 2035"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFDAVERVE102-VERV",
+      "kalshi_title": "Will the FDA approve VERVE-102?",
+      "queries": [
+        "Will the FDA approve VERVE-102?",
+        "fda approve verve 102"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXBRUVSEAT-35",
+      "kalshi_title": "Will Andrew Tate's party win a seat in the next UK election?",
+      "queries": [
+        "Will Andrew Tate's party win a seat in the next UK election?",
+        "andrew tate s party win seat next uk"
+      ],
+      "retrieved_slugs": [
+        "democratic-presidential-nominee-2028",
+        "democratic-vp-nominee-2028"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXAFRICALEADEROUT-35",
+      "kalshi_title": "Which of these African leaders will leave office next?",
+      "queries": [
+        "Which of these African leaders will leave office next?",
+        "which these african leaders leave office next 2035"
+      ],
+      "retrieved_slugs": [
+        "which-of-these-democrats-will-be-the-first-to-announce-a-run-for-president-20260709150125604",
+        "which-of-these-people-will-be-impeached-first-by-the-end-of-2027",
+        "which-of-these-republicans-will-be-the-first-to-announce-a-run-for-president-20260721225459357"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXACTORSONNYCROCKETT-35",
+      "kalshi_title": "Next Miami Vice film: Cast",
+      "queries": [
+        "Next Miami Vice film: Cast",
+        "next miami vice film cast 2035"
+      ],
+      "retrieved_slugs": [
+        "nba-steph-curry-next-team-20260731023145453"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXGDPYEAR-33",
+      "kalshi_title": "US real GDP growth in 2033?",
+      "queries": [
+        "US real GDP growth in 2033?",
+        "us real gdp growth 2033"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXUSCPIYEAR-34FEB01",
+      "kalshi_title": "US headline CPI inflation in December 2033",
+      "queries": [
+        "US headline CPI inflation in December 2033",
+        "us headline cpi inflation december 2033"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNOMGDPGROWTH-34JAN28",
+      "kalshi_title": "US nominal GDP growth in 2033",
+      "queries": [
+        "US nominal GDP growth in 2033",
+        "us nominal gdp growth 2033"
+      ],
+      "retrieved_slugs": [
+        "age-of-2028-democratic-presidential-nominee",
+        "democratic-vp-nominee-2028",
+        "republican-vp-nominee-2028",
+        "will-the-2028-democratic-presidential-nominee-be-a-woman",
+        "will-the-2028-republican-presidential-nominee-be-a-woman",
+        "will-trumps-first-endorsement-before-the-primaries-be-the-2028-gop-nominee-20260730151739851"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXAIGROWTHBET-34JAN26",
+      "kalshi_title": "MacAskill\u2013Moll AI growth challenge \u00b7 Who will win?",
+      "queries": [
+        "MacAskill\u2013Moll AI growth challenge \u00b7 Who will win?",
+        "macaskill moll ai growth challenge win 3 2026"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXU3EOY-34JAN06",
+      "kalshi_title": "US unemployment rate at year-end 2033",
+      "queries": [
+        "US unemployment rate at year-end 2033",
+        "us unemployment rate at year end 2033"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXLFPRATEEOY-34JAN06",
+      "kalshi_title": "US labor force participation rate at year-end 2033",
+      "queries": [
+        "US labor force participation rate at year-end 2033",
+        "us labor force participation rate at year end"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFEDFUNDSYEAR-34JAN01",
+      "kalshi_title": "Fed funds rate at end of 2033",
+      "queries": [
+        "Fed funds rate at end of 2033",
+        "fed funds rate at end 2033 31"
+      ],
+      "retrieved_slugs": [
+        "what-will-the-fed-rate-be-at-the-end-of-2026",
+        "what-will-the-fed-rate-be-at-the-end-of-2027"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXWCHOST-2038",
+      "kalshi_title": "Who will host the 2038 FIFA World Cup?",
+      "queries": [
+        "Who will host the 2038 FIFA World Cup?",
+        "host 2038 fifa world cup"
+      ],
+      "retrieved_slugs": [
+        "country-to-be-removed-as-host-of-2030-world-cup-20260807013851002",
+        "who-will-be-in-the-2026-nfl-christmas-day-halftime-show",
+        "who-will-be-in-the-2027-big-game-halftime-show",
+        "who-will-sing-the-national-anthem-at-the-2027-big-game",
+        "world-cup-2030-location-of-final-20260805200159829"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXCEOLVMH-01JAN34",
+      "kalshi_title": "When will Bernard Arnault leave as LVMH CEO?",
+      "queries": [
+        "When will Bernard Arnault leave as LVMH CEO?",
+        "when bernard arnault leave as lvmh ceo 1 2034"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXGDPYEAR-32",
+      "kalshi_title": "US real GDP growth in 2032?",
+      "queries": [
+        "US real GDP growth in 2032?",
+        "us real gdp growth 2032"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXTRADEDEFICIT-33FEB07",
+      "kalshi_title": "US trade deficit for 2032",
+      "queries": [
+        "US trade deficit for 2032",
+        "us trade deficit for 2032"
+      ],
+      "retrieved_slugs": [
+        "us-trade-deficit-in-2026"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXUSCPIYEAR-33FEB01",
+      "kalshi_title": "US headline CPI inflation in December 2032",
+      "queries": [
+        "US headline CPI inflation in December 2032",
+        "us headline cpi inflation december 2032"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNOMGDPGROWTH-33JAN28",
+      "kalshi_title": "US nominal GDP growth in 2032",
+      "queries": [
+        "US nominal GDP growth in 2032",
+        "us nominal gdp growth 2032"
+      ],
+      "retrieved_slugs": [
+        "age-of-2028-democratic-presidential-nominee",
+        "democratic-vp-nominee-2028",
+        "republican-vp-nominee-2028",
+        "will-the-2028-democratic-presidential-nominee-be-a-woman",
+        "will-the-2028-republican-presidential-nominee-be-a-woman",
+        "will-trumps-first-endorsement-before-the-primaries-be-the-2028-gop-nominee-20260730151739851"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXPRESPARTY-2032",
+      "kalshi_title": "Which party will win the 2032 Presidential Election?",
+      "queries": [
+        "Which party will win the 2032 Presidential Election?",
+        "which party win 2032 presidential election"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXU3EOY-33JAN07",
+      "kalshi_title": "US unemployment rate at year-end 2032",
+      "queries": [
+        "US unemployment rate at year-end 2032",
+        "us unemployment rate at year end 2032"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXLFPRATEEOY-33JAN07",
+      "kalshi_title": "US labor force participation rate at year-end 2032",
+      "queries": [
+        "US labor force participation rate at year-end 2032",
+        "us labor force participation rate at year end"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXSOCIALSECURITYDEPLETE-33",
+      "kalshi_title": "Will Social Security\u2019s retirement trust fund be depleted?",
+      "queries": [
+        "Will Social Security\u2019s retirement trust fund be depleted?",
+        "social security s retirement trust fund be depleted"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFEDFUNDSYEAR-33JAN01",
+      "kalshi_title": "Fed funds rate at end of 2032",
+      "queries": [
+        "Fed funds rate at end of 2032",
+        "fed funds rate at end 2032 31"
+      ],
+      "retrieved_slugs": [
+        "what-will-the-fed-rate-be-at-the-end-of-2026",
+        "what-will-the-fed-rate-be-at-the-end-of-2027"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXSENATERACE-TX-32",
+      "kalshi_title": "Texas Senate winner? (2032)",
+      "queries": [
+        "Texas Senate winner? (2032)",
+        "texas senate winner 2032"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNEXTTRILLIONAIRE-33",
+      "kalshi_title": "Who will be the world's second trillionaire?",
+      "queries": [
+        "Who will be the world's second trillionaire?",
+        "be world s second trillionaire 1 2033"
+      ],
+      "retrieved_slugs": [
+        "which-parties-will-be-in-next-swedish-government",
+        "who-will-receive-the-second-mandate-to-form-israels-next-government-20261105190000000"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFDATYPE1DIABETES-33",
+      "kalshi_title": "Will the FDA approve a cure for Type 1 diabetes before 2033?",
+      "queries": [
+        "Will the FDA approve a cure for Type 1 diabetes before 2033?",
+        "fda approve cure for type 1 diabetes before"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXCEOAVGO-01JAN33",
+      "kalshi_title": "When will Hock Tan leave as Broadcom CEO?",
+      "queries": [
+        "When will Hock Tan leave as Broadcom CEO?",
+        "when hock tan leave as broadcom ceo 1 2033"
+      ],
+      "retrieved_slugs": [
+        "when-will-bitcoin-hit-100k",
+        "when-will-bitcoin-hit-150k",
+        "when-will-gpt-astra-6pt1-be-released-20261020",
+        "when-will-the-danube-river-return-to-normal-levels",
+        "when-will-the-rhine-river-return-to-normal-levels",
+        "when-will-trump-leave-china-20261110",
+        "when-will-xrp-hit-2"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "EUCLIMATE",
+      "kalshi_title": "EU meets its 2030 climate goals?",
+      "queries": [
+        "EU meets its 2030 climate goals?",
+        "eu meets its 2030 climate goals"
+      ],
+      "retrieved_slugs": [
+        "where-will-trump-and-putin-meet-next-678"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXMLBDEBUT-GEMERSON",
+      "kalshi_title": "Grady Emerson: Debut Date",
+      "queries": [
+        "Grady Emerson: Debut Date",
+        "grady emerson debut date"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNFLRETIRE-ARODGERS8",
+      "kalshi_title": "When will Aaron Rodgers retire?",
+      "queries": [
+        "When will Aaron Rodgers retire?",
+        "when aaron rodgers retire"
+      ],
+      "retrieved_slugs": [
+        "when-will-bitcoin-hit-100k",
+        "when-will-bitcoin-hit-150k",
+        "when-will-ethereum-hit-3k",
+        "when-will-ethereum-hit-4k",
+        "when-will-gpt-astra-6pt1-be-released-20261020",
+        "when-will-hyperliquid-hit-100",
+        "when-will-the-danube-river-return-to-normal-levels",
+        "when-will-the-rhine-river-return-to-normal-levels",
+        "when-will-trump-leave-china-20261110",
+        "when-will-xrp-hit-2"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXGDPYEAR-31",
+      "kalshi_title": "US real GDP growth in 2031?",
+      "queries": [
+        "US real GDP growth in 2031?",
+        "us real gdp growth 2031"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXTRADEDEFICIT-32FEB02",
+      "kalshi_title": "US trade deficit for 2031",
+      "queries": [
+        "US trade deficit for 2031",
+        "us trade deficit for 2031"
+      ],
+      "retrieved_slugs": [
+        "us-trade-deficit-in-2026"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXUSCPIYEAR-32FEB01",
+      "kalshi_title": "US headline CPI inflation in December 2031",
+      "queries": [
+        "US headline CPI inflation in December 2031",
+        "us headline cpi inflation december 2031"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXNOMGDPGROWTH-32JAN28",
+      "kalshi_title": "US nominal GDP growth in 2031",
+      "queries": [
+        "US nominal GDP growth in 2031",
+        "us nominal gdp growth 2031"
+      ],
+      "retrieved_slugs": [
+        "age-of-2028-democratic-presidential-nominee",
+        "democratic-vp-nominee-2028",
+        "republican-vp-nominee-2028",
+        "will-the-2028-democratic-presidential-nominee-be-a-woman",
+        "will-the-2028-republican-presidential-nominee-be-a-woman",
+        "will-trumps-first-endorsement-before-the-primaries-be-the-2028-gop-nominee-20260730151739851"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXU3EOY-32JAN09",
+      "kalshi_title": "US unemployment rate at year-end 2031",
+      "queries": [
+        "US unemployment rate at year-end 2031",
+        "us unemployment rate at year end 2031"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXLFPRATEEOY-32JAN09",
+      "kalshi_title": "US labor force participation rate at year-end 2031",
+      "queries": [
+        "US labor force participation rate at year-end 2031",
+        "us labor force participation rate at year end"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXJUDGMENT-METANM32",
+      "kalshi_title": "Will Meta's $25 billion New Mexico penalty be cut on appeal?",
+      "queries": [
+        "Will Meta's $25 billion New Mexico penalty be cut on appeal?",
+        "meta s 25 billion new mexico penalty be 2032"
+      ],
+      "retrieved_slugs": [
+        "next-muse-spark-model-1pt4-released-onptptpt"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFEDFUNDSYEAR-32JAN01",
+      "kalshi_title": "Fed funds rate at end of 2031",
+      "queries": [
+        "Fed funds rate at end of 2031",
+        "fed funds rate at end 2031 31"
+      ],
+      "retrieved_slugs": [
+        "what-will-the-fed-rate-be-at-the-end-of-2026",
+        "what-will-the-fed-rate-be-at-the-end-of-2027"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFINDEXACCOUNT-31DEC31",
+      "kalshi_title": "Global account ownership in the next Global Findex release",
+      "queries": [
+        "Global account ownership in the next Global Findex release",
+        "global account ownership next global findex release"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXYANGMILLS-32",
+      "kalshi_title": "When will Yang\u2013Mills and the Mass Gap be resolved?",
+      "queries": [
+        "When will Yang\u2013Mills and the Mass Gap be resolved?",
+        "when yang mills and mass gap be resolved 2032"
+      ],
+      "retrieved_slugs": [
+        "golden-globes-2027-best-original-song-motion-picture-nominees",
+        "kinmen-county-magistrate-election-winner-202608131357161500"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXPNP-32",
+      "kalshi_title": "When will P vs NP be resolved?",
+      "queries": [
+        "When will P vs NP be resolved?",
+        "when p vs np be resolved 2032"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXHODGE-32",
+      "kalshi_title": "When will the Hodge Conjecture be resolved?",
+      "queries": [
+        "When will the Hodge Conjecture be resolved?",
+        "when hodge conjecture be resolved 2032"
+      ],
+      "retrieved_slugs": [
+        "golden-globes-2027-best-original-song-motion-picture-nominees",
+        "oscars-2027-best-original-song-nominations-20261013180153422",
+        "when-will-project-helix-be-released"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXBIRCHSWINN-32",
+      "kalshi_title": "When will Birch and Swinnerton-Dyer be resolved?",
+      "queries": [
+        "When will Birch and Swinnerton-Dyer be resolved?",
+        "when birch and swinnerton dyer be resolved 2032"
+      ],
+      "retrieved_slugs": [
+        "when-will-gpt-astra-6pt1-be-released-20261020"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXFDAAPPROVE-MDMA",
+      "kalshi_title": "Will the FDA approve MDMA for PTSD?",
+      "queries": [
+        "Will the FDA approve MDMA for PTSD?",
+        "fda approve mdma for ptsd"
+      ],
+      "retrieved_slugs": [],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXCEODELL-01JAN32",
+      "kalshi_title": "When will Michael Dell leave as Dell CEO?",
+      "queries": [
+        "When will Michael Dell leave as Dell CEO?",
+        "when michael dell leave as dell ceo 1 2032"
+      ],
+      "retrieved_slugs": [
+        "when-will-bitcoin-hit-100k",
+        "when-will-bitcoin-hit-150k",
+        "when-will-gpt-astra-6pt1-be-released-20261020",
+        "when-will-the-danube-river-return-to-normal-levels",
+        "when-will-the-rhine-river-return-to-normal-levels",
+        "when-will-trump-leave-china-20261110",
+        "when-will-xrp-hit-2"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXCEOCRM-01JAN32",
+      "kalshi_title": "When will Marc Benioff leave as Salesforce CEO?",
+      "queries": [
+        "When will Marc Benioff leave as Salesforce CEO?",
+        "when marc benioff leave as salesforce ceo 1 2032"
+      ],
+      "retrieved_slugs": [
+        "when-will-bitcoin-hit-100k",
+        "when-will-bitcoin-hit-150k",
+        "when-will-ethereum-hit-3k",
+        "when-will-ethereum-hit-4k",
+        "when-will-hyperliquid-hit-100",
+        "when-will-xrp-hit-2"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXCEOBLK-01JAN32",
+      "kalshi_title": "When will Larry Fink leave as BlackRock CEO?",
+      "queries": [
+        "When will Larry Fink leave as BlackRock CEO?",
+        "when larry fink leave as blackrock ceo 1 2032"
+      ],
+      "retrieved_slugs": [
+        "when-will-bitcoin-hit-100k",
+        "when-will-bitcoin-hit-150k",
+        "when-will-gpt-astra-6pt1-be-released-20261020",
+        "when-will-the-danube-river-return-to-normal-levels",
+        "when-will-the-rhine-river-return-to-normal-levels",
+        "when-will-trump-leave-china-20261110",
+        "when-will-xrp-hit-2"
+      ],
+      "errors": []
+    },
+    {
+      "kalshi_event_ticker": "KXPRESSTATE-GA-28",
+      "kalshi_title": "Georgia presidential election winner?",
+      "queries": [
+        "Georgia presidential election winner?",
+        "georgia presidential election winner"
+      ],
+      "retrieved_slugs": [
+        "2028-presidential-election-georgia-winner"
+      ],
+      "errors": []
+    }
+  ],
+  "unique_returned_events": 80,
+  "baseline_candidates": 181,
+  "targeted_candidates": 235,
+  "georgia_candidates": [
+    {
+      "kalshi_event_ticker": "KXPRESSTATE-GA-28",
+      "kalshi_title": "Georgia presidential election winner?",
+      "polymarket_event_slug": "2028-presidential-election-georgia-winner",
+      "polymarket_title": "2028 Presidential Election: Georgia Winner",
+      "section": "Elections",
+      "kalshi_subtitle": "Georgia",
+      "polymarket_subtitle": null,
+      "title_similarity": 0.9903,
+      "subtitle_similarity": null,
+      "similarity": 0.9903
+    },
+    {
+      "kalshi_event_ticker": "KXPRESSTATE-GA-28",
+      "kalshi_title": "Georgia presidential election winner?",
+      "polymarket_event_slug": "presidential-election-winner-2028",
+      "polymarket_title": "Presidential Election Winner 2028",
+      "section": "Elections",
+      "kalshi_subtitle": "Georgia",
+      "polymarket_subtitle": null,
+      "title_similarity": 0.8531,
+      "subtitle_similarity": null,
+      "similarity": 0.8531
+    },
+    {
+      "kalshi_event_ticker": "KXPRESSTATE-GA-28",
+      "kalshi_title": "Georgia presidential election winner?",
+      "polymarket_event_slug": "2028-presidential-election-missouri-winner",
+      "polymarket_title": "2028 Presidential Election: Missouri Winner",
+      "section": "Elections",
+      "kalshi_subtitle": "Georgia",
+      "polymarket_subtitle": null,
+      "title_similarity": 0.7281,
+      "subtitle_similarity": null,
+      "similarity": 0.7281
+    },
+    {
+      "kalshi_event_ticker": "KXPRESSTATE-GA-28",
+      "kalshi_title": "Georgia presidential election winner?",
+      "polymarket_event_slug": "2028-presidential-election-vermont-winner",
+      "polymarket_title": "2028 Presidential Election: Vermont Winner",
+      "section": "Elections",
+      "kalshi_subtitle": "Georgia",
+      "polymarket_subtitle": null,
+      "title_similarity": 0.6901,
+      "subtitle_similarity": null,
+      "similarity": 0.6901
+    },
+    {
+      "kalshi_event_ticker": "KXPRESSTATE-GA-28",
+      "kalshi_title": "Georgia presidential election winner?",
+      "polymarket_event_slug": "argentina-presidential-election-winner",
+      "polymarket_title": "Argentina Presidential Election Winner",
+      "section": "Elections",
+      "kalshi_subtitle": "Georgia",
+      "polymarket_subtitle": null,
+      "title_similarity": 0.5625,
+      "subtitle_similarity": null,
+      "similarity": 0.5625
+    }
+  ]
+}
