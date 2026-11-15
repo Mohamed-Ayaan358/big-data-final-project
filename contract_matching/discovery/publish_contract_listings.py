@@ -63,7 +63,7 @@ def polymarket_event_listings(event):
             "yes_label": market.get("groupItemTitle"),
             "rules": market.get("description"),
             "close_time": market.get("endDate"),
-            "source_url": f"https://polymarket.com/event/{event['slug']}/{market['slug']}",
+            "source_url": f"https://gamma-api.polymarket.com/markets/slug/{market['slug']}",
         }
 
 

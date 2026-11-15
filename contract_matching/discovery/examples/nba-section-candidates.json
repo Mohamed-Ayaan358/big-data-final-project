@@ -27,7 +27,7 @@
         "yes_label": "Oklahoma City Thunder",
         "rules": "This market will resolve to \"Yes\" if the listed team is determined as the champion of the NBA for the 2026-27 season. Otherwise, it will resolve to \"No\".\n\nIf at any point it becomes impossible for a listed team to be named as the champion of NBA for the 2026-27 season per the rules of NBA (e.g., participant is eliminated), the corresponding market will resolve to \"No\".\n\nIf multiple teams are declared winners, this market will resolve in favor of the team whose listed name comes first alphabetically.\n\nIf this event is cancelled, postponed after June 30, 2027, 11:59 PM ET, or a champion has not been declared within this timeframe, this market will resolve to \"Other\".\n\nThe resolution source will be official information from the NBA: however a consensus of credible reporting may also be used.",
         "close_time": "2027-07-01T03:59:00Z",
-        "source_url": "https://polymarket.com/event/nba-2027-champion/will-oklahoma-city-thunder-win-the-2027-nba-finals"
+        "source_url": "https://gamma-api.polymarket.com/markets/slug/will-oklahoma-city-thunder-win-the-2027-nba-finals"
       }
     }
   ]
