@@ -1,0 +1,880 @@
+{
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "pairs": [
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.945979,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-MTAY",
+        "market_id": "KXPRESPERSON-28-MTAY",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.003,
+        "no_ask": 0.998,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-MTAY",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "16651535469354063887479002407855720702240143546419589711403078610310271018732",
+        "market_id": "will-marjorie-taylor-greene-win-the-2028-us-presidential-election",
+        "title": "Will Marjorie Taylor Greene win the 2028 US Presidential Election?",
+        "yes_ask": 0.0015,
+        "no_ask": 0.9985,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-marjorie-taylor-greene-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.936799,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-CBOO",
+        "market_id": "KXPRESPERSON-28-CBOO",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.008,
+        "no_ask": 0.995,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-CBOO",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "45687465492136610432414760651439156784432277027884402949244768093549372341771",
+        "market_id": "will-cory-booker-win-the-2028-us-presidential-election",
+        "title": "Will Cory Booker win the 2028 US Presidential Election?",
+        "yes_ask": 0.0015,
+        "no_ask": 0.9985,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-cory-booker-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.932696,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-AOCA",
+        "market_id": "KXPRESPERSON-28-AOCA",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.096,
+        "no_ask": 0.905,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-AOCA",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "8113830512143065501177519557124858581375945005490796772950589720955457782465",
+        "market_id": "will-alexandria-ocasio-cortez-win-the-2028-us-presidential-election",
+        "title": "Will Alexandria Ocasio-Cortez win the 2028 US Presidential Election?",
+        "yes_ask": 0.0925,
+        "no_ask": 0.9075,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-alexandria-ocasio-cortez-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.932114,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-GWHI",
+        "market_id": "KXPRESPERSON-28-GWHI",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.006,
+        "no_ask": 0.996,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-GWHI",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "4999047257294547885970323631312419427544062131054733229841947946130772277335",
+        "market_id": "will-gretchen-whitmer-win-the-2028-us-presidential-election",
+        "title": "Will Gretchen Whitmer win the 2028 US Presidential Election?",
+        "yes_ask": 0.0035,
+        "no_ask": 0.9965,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-gretchen-whitmer-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.931999,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-ASPA",
+        "market_id": "KXPRESPERSON-28-ASPA",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.002,
+        "no_ask": 1.0,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-ASPA",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "26300126250638962432368126833553865841971269530697411678483716322368818562639",
+        "market_id": "will-abigail-spanberger-win-the-2028-us-presidential-election",
+        "title": "Will Abigail Spanberger win the 2028 US Presidential Election?",
+        "yes_ask": 0.0005,
+        "no_ask": 0.9995,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-abigail-spanberger-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.931514,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-RKHA",
+        "market_id": "KXPRESPERSON-28-RKHA",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.01,
+        "no_ask": 0.991,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-RKHA",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "45264462342307496826883801236629887275526404999716050689931105511159370296978",
+        "market_id": "will-ro-khanna-win-the-2028-us-presidential-election",
+        "title": "Will Ro Khanna win the 2028 US Presidential Election?",
+        "yes_ask": 0.0095,
+        "no_ask": 0.9905,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-ro-khanna-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.930358,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-MRUB",
+        "market_id": "KXPRESPERSON-28-MRUB",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.099,
+        "no_ask": 0.903,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-MRUB",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "11171618905857319805355893398009978356002287408842633593535559412449299952250",
+        "market_id": "will-marco-rubio-win-the-2028-us-presidential-election",
+        "title": "Will Marco Rubio win the 2028 US Presidential Election?",
+        "yes_ask": 0.0925,
+        "no_ask": 0.9075,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-marco-rubio-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.929871,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-REMA",
+        "market_id": "KXPRESPERSON-28-REMA",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.011,
+        "no_ask": 0.99,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-REMA",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "7698401651181649807102207376816837380761662521915842666197700198172144964509",
+        "market_id": "will-rahm-emanuel-win-the-2028-us-presidential-election",
+        "title": "Will Rahm Emanuel win the 2028 US Presidential Election?",
+        "yes_ask": 0.0045,
+        "no_ask": 0.9955,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-rahm-emanuel-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.928655,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-ITRU",
+        "market_id": "KXPRESPERSON-28-ITRU",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.005,
+        "no_ask": 0.996,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-ITRU",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "40932864651005132434669457369564353816786330205469778285035893634458129671101",
+        "market_id": "will-ivanka-trump-win-the-2028-us-presidential-election",
+        "title": "Will Ivanka Trump win the 2028 US Presidential Election?",
+        "yes_ask": 0.0055,
+        "no_ask": 0.9945,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-ivanka-trump-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.928652,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TCAR",
+        "market_id": "KXPRESPERSON-28-TCAR",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.011,
+        "no_ask": 0.991,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TCAR",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "45015916581148592087728250896178171120552786117190685135618507471166113474733",
+        "market_id": "will-tucker-carlson-win-the-2028-us-presidential-election",
+        "title": "Will Tucker Carlson win the 2028 US Presidential Election?",
+        "yes_ask": 0.0135,
+        "no_ask": 0.9865,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-tucker-carlson-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.928619,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-KHAR",
+        "market_id": "KXPRESPERSON-28-KHAR",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.035,
+        "no_ask": 0.967,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-KHAR",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "70663352401606372246362604193214664065595751757222752105245221905399175050480",
+        "market_id": "will-kamala-harris-win-the-2028-us-presidential-election",
+        "title": "Will Kamala Harris win the 2028 US Presidential Election?",
+        "yes_ask": 0.0335,
+        "no_ask": 0.9665,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-kamala-harris-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.928509,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-MOBA",
+        "market_id": "KXPRESPERSON-28-MOBA",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.004,
+        "no_ask": 0.997,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-MOBA",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "88521269813605705303364598280494261510300497312149869577251450871617962933121",
+        "market_id": "will-michelle-obama-win-the-2028-us-presidential-election",
+        "title": "Will Michelle Obama win the 2028 US Presidential Election?",
+        "yes_ask": 0.002,
+        "no_ask": 0.998,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-michelle-obama-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.926595,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-WMOO",
+        "market_id": "KXPRESPERSON-28-WMOO",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.018,
+        "no_ask": 0.983,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-WMOO",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "35272507273162958827997790327967872292415567859334925862043618606081750011897",
+        "market_id": "will-wes-moore-win-the-2028-us-presidential-election",
+        "title": "Will Wes Moore win the 2028 US Presidential Election?",
+        "yes_ask": 0.0105,
+        "no_ask": 0.9895,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-wes-moore-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.926445,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-AELS",
+        "market_id": "KXPRESPERSON-28-AELS",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.007,
+        "no_ask": 0.995,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-AELS",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "28169632525662785136242253560483875478114818350577847866713824808106471378404",
+        "market_id": "will-abdul-el-sayed-win-the-2028-us-presidential-election",
+        "title": "Will Abdul El-Sayed win the 2028 US Presidential Election?",
+        "yes_ask": 0.0025,
+        "no_ask": 0.9975,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-abdul-el-sayed-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.925877,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-VRAM",
+        "market_id": "KXPRESPERSON-28-VRAM",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.002,
+        "no_ask": 0.999,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-VRAM",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "48067717079255656974334181122173546721823870434119599450595298250019538972254",
+        "market_id": "will-vivek-ramaswamy-win-the-2028-us-presidential-election",
+        "title": "Will Vivek Ramaswamy win the 2028 US Presidential Election?",
+        "yes_ask": 0.0005,
+        "no_ask": 0.9995,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-vivek-ramaswamy-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.925678,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-GABB",
+        "market_id": "KXPRESPERSON-28-GABB",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.002,
+        "no_ask": 0.999,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-GABB",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "58585097107933138034126275600204468509993701936571284309823871593297754181479",
+        "market_id": "will-greg-abbott-win-the-2028-us-presidential-election",
+        "title": "Will Greg Abbott win the 2028 US Presidential Election?",
+        "yes_ask": 0.0005,
+        "no_ask": 0.9995,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-greg-abbott-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.9256,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-PBUT",
+        "market_id": "KXPRESPERSON-28-PBUT",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.03,
+        "no_ask": 0.971,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-PBUT",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "35629456194498013232473191985311930903993567273832459837879398120893197410860",
+        "market_id": "will-pete-buttigieg-win-the-2028-us-presidential-election",
+        "title": "Will Pete Buttigieg win the 2028 US Presidential Election?",
+        "yes_ask": 0.0285,
+        "no_ask": 0.9715,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-pete-buttigieg-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.925519,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-RDES",
+        "market_id": "KXPRESPERSON-28-RDES",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.065,
+        "no_ask": 0.937,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-RDES",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "104480514270625615787868282411330496385404675495672110015326625654626015018993",
+        "market_id": "will-ron-desantis-win-the-2028-us-presidential-election",
+        "title": "Will Ron DeSantis win the 2028 US Presidential Election?",
+        "yes_ask": 0.0645,
+        "no_ask": 0.9355,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-ron-desantis-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.924982,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JTAL",
+        "market_id": "KXPRESPERSON-28-JTAL",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.022,
+        "no_ask": 0.979,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JTAL",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "92909595831677784305960426832337551335132297174712723670055008600724483830120",
+        "market_id": "will-james-talarico-win-the-2028-us-presidential-election",
+        "title": "Will James Talarico win the 2028 US Presidential Election?",
+        "yes_ask": 0.0095,
+        "no_ask": 0.9905,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-james-talarico-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.924794,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TMAS",
+        "market_id": "KXPRESPERSON-28-TMAS",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.012,
+        "no_ask": 0.989,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TMAS",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "89071282556584199015490241074221756662667488270789034763702585258138302536112",
+        "market_id": "will-thomas-massie-win-the-2028-us-presidential-election",
+        "title": "Will Thomas Massie win the 2028 US Presidential Election?",
+        "yes_ask": 0.012,
+        "no_ask": 0.988,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-thomas-massie-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.924776,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-DBUR",
+        "market_id": "KXPRESPERSON-28-DBUR",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.001,
+        "no_ask": 1.0,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-DBUR",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "94314941650039047289265493612932677665453822154521043846008907983710285812703",
+        "market_id": "will-doug-burgum-win-the-2028-us-presidential-election",
+        "title": "Will Doug Burgum win the 2028 US Presidential Election?",
+        "yes_ask": 0.0005,
+        "no_ask": 0.9995,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-doug-burgum-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.923182,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-GNEWS",
+        "market_id": "KXPRESPERSON-28-GNEWS",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.078,
+        "no_ask": 0.923,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-GNEWS",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "98250445447699368679516529207365255018790721464590833209064266254238063117329",
+        "market_id": "will-gavin-newsom-win-the-2028-us-presidential-election",
+        "title": "Will Gavin Newsom win the 2028 US Presidential Election?",
+        "yes_ask": 0.074,
+        "no_ask": 0.926,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-gavin-newsom-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.92141,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-RWAR",
+        "market_id": "KXPRESPERSON-28-RWAR",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.022,
+        "no_ask": 0.988,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-RWAR",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "5019810753168153471323122473105082718702229310401435759781569586768450866932",
+        "market_id": "will-person-ae-win-the-2028-us-presidential-election",
+        "title": "Will Raphael Warnock win the 2028 US Presidential Election?",
+        "yes_ask": 0.0155,
+        "no_ask": 0.9845,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-person-ae-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.920897,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TGAB",
+        "market_id": "KXPRESPERSON-28-TGAB",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.006,
+        "no_ask": 0.997,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TGAB",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "97633418272282627828834872960145259034624388719803091466146359304286851612172",
+        "market_id": "will-tulsi-gabbard-win-the-2028-us-presidential-election",
+        "title": "Will Tulsi Gabbard win the 2028 US Presidential Election?",
+        "yes_ask": 0.001,
+        "no_ask": 0.999,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-tulsi-gabbard-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.920426,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-NHAL",
+        "market_id": "KXPRESPERSON-28-NHAL",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.008,
+        "no_ask": 0.995,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-NHAL",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "14253956839582698877884742930225331487593177635330318923853046874994118249367",
+        "market_id": "will-nikki-haley-win-the-2028-us-presidential-election",
+        "title": "Will Nikki Haley win the 2028 US Presidential Election?",
+        "yes_ask": 0.0015,
+        "no_ask": 0.9985,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-nikki-haley-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.920088,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-GYOU",
+        "market_id": "KXPRESPERSON-28-GYOU",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.007,
+        "no_ask": 0.995,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-GYOU",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "631059815958854406224163480574507434200946764542129005247984171366597476420",
+        "market_id": "will-glenn-youngkin-win-the-2028-us-presidential-election",
+        "title": "Will Glenn Youngkin win the 2028 US Presidential Election?",
+        "yes_ask": 0.0055,
+        "no_ask": 0.9945,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-glenn-youngkin-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.919166,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TCRU",
+        "market_id": "KXPRESPERSON-28-TCRU",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.016,
+        "no_ask": 0.991,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TCRU",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "113248967076318322385044998752687761662046249689161899472936030101278374194762",
+        "market_id": "will-ted-cruz-win-the-2028-us-presidential-election",
+        "title": "Will Ted Cruz win the 2028 US Presidential Election?",
+        "yes_ask": 0.0055,
+        "no_ask": 0.9945,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-ted-cruz-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.919045,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JDIM",
+        "market_id": "KXPRESPERSON-28-JDIM",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.003,
+        "no_ask": 0.998,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JDIM",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "23692929455124171734375794579007643086071570310019729232490607671061438183936",
+        "market_id": "will-jamie-dimon-win-the-2028-us-presidential-election",
+        "title": "Will Jamie Dimon win the 2028 US Presidential Election?",
+        "yes_ask": 0.0035,
+        "no_ask": 0.9965,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-jamie-dimon-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.918966,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-TWAL",
+        "market_id": "KXPRESPERSON-28-TWAL",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.002,
+        "no_ask": 1.0,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-TWAL",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "2638997461401140008448476093092229850740161649668999975101243681118238509713",
+        "market_id": "will-tim-walz-win-the-2028-us-presidential-election",
+        "title": "Will Tim Walz win the 2028 US Presidential Election?",
+        "yes_ask": 0.0005,
+        "no_ask": 0.9995,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-tim-walz-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.917613,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JOSS",
+        "market_id": "KXPRESPERSON-28-JOSS",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.18,
+        "no_ask": 0.83,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JOSS",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "110102705199530588976777616718115948005824665233400132417374621750887344831757",
+        "market_id": "will-jon-ossoff-win-the-2028-us-presidential-election",
+        "title": "Will Jon Ossoff win the 2028 US Presidential Election?",
+        "yes_ask": 0.1745,
+        "no_ask": 0.8255,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-jon-ossoff-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.910833,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JPRI",
+        "market_id": "KXPRESPERSON-28-JPRI",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.022,
+        "no_ask": 0.98,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JPRI",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "70948731404464821824516595498024506131170394300814446118501620719416471444076",
+        "market_id": "will-jb-pritzker-win-the-2028-us-presidential-election",
+        "title": "Will JB Pritzker win the 2028 US Presidential Election?",
+        "yes_ask": 0.0065,
+        "no_ask": 0.9935,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-jb-pritzker-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.90393,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-ABES",
+        "market_id": "KXPRESPERSON-28-ABES",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.032,
+        "no_ask": 0.969,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-ABES",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "50507496430692162923857760920722624157737138256097150616293040054748564876552",
+        "market_id": "will-andy-beshear-win-the-2028-us-presidential-election",
+        "title": "Will Andy Beshear win the 2028 US Presidential Election?",
+        "yes_ask": 0.0165,
+        "no_ask": 0.9835,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-andy-beshear-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.900587,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-MKEL",
+        "market_id": "KXPRESPERSON-28-MKEL",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.023,
+        "no_ask": 0.979,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-MKEL",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "82484367794922542194748130898709267498229902036004201791332178634402889282171",
+        "market_id": "will-person-ad-win-the-2028-us-presidential-election",
+        "title": "Will Mark Kelly win the 2028 US Presidential Election?",
+        "yes_ask": 0.0135,
+        "no_ask": 0.9865,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-person-ad-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.896126,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JVAN",
+        "market_id": "KXPRESPERSON-28-JVAN",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.13,
+        "no_ask": 0.88,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JVAN",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "16040015440196279900485035793550429453516625694844857319147506590755961451627",
+        "market_id": "will-jd-vance-win-the-2028-us-presidential-election",
+        "title": "Will JD Vance win the 2028 US Presidential Election?",
+        "yes_ask": 0.154,
+        "no_ask": 0.846,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-jd-vance-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    },
+    {
+      "event_key": "us-president-2028-general",
+      "rank": 1,
+      "embedding_similarity": 0.893313,
+      "kalshi": {
+        "contract_id": "KXPRESPERSON-28-JSHA",
+        "market_id": "KXPRESPERSON-28-JSHA",
+        "title": "Who will win the next presidential election?",
+        "yes_ask": 0.027,
+        "no_ask": 0.974,
+        "is_open": true,
+        "url": "https://external-api.kalshi.com/trade-api/v2/markets/KXPRESPERSON-28-JSHA",
+        "error": null
+      },
+      "polymarket": {
+        "contract_id": "1420113190297259908358916251277696183671602680024474979931472444792502392139",
+        "market_id": "will-josh-shapiro-win-the-2028-us-presidential-election",
+        "title": "Will Josh Shapiro win the 2028 US Presidential Election?",
+        "yes_ask": 0.0265,
+        "no_ask": 0.9735,
+        "is_open": true,
+        "url": "https://gamma-api.polymarket.com/markets/slug/will-josh-shapiro-win-the-2028-us-presidential-election",
+        "error": null
+      }
+    }
+  ]
+}
