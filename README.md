@@ -1,139 +1,95 @@
 # Big Data Final Project
 
-Compare prices for equivalent Kalshi and Polymarket contracts using historical
-data and live quotes.
-
-## Architecture
-
-Planned workflow. See project status below for what runs today.
+Find candidate matches between Kalshi and Polymarket, fetch their current YES
+quotes, and screen both YES/NO trade directions for potential arbitrage. The
+production workflow runs as three Spark batch jobs with Kafka passing results
+between stages.
 
 ```text
-Kalshi + Polymarket APIs
-  |
-  +-- Settled listings --> Label pairs and near misses ------------------+
-  |                                                                     |
-  +-- Active listings --> Sections ------------> Parquet snapshots     |
-  |                              |                                      |
-  |                              v                                      |
-  |                   Search Gamma for Kalshi events                       |
-  |                              |                                      |
-  |                              v                                      |
-  |                   Fetch contracts for shared events                  |
-  |                              |                                      |
-  |                              v                                      |
-  |                   Kafka --> Contracts dataset (event_key)           |
-  |                              |                                      |
-  |                              v                                      |
-  |                   Spark compares outcomes within each event        |
-  |                              |                                      |
-  |                              v                                      v
-  |                   TF-IDF ranks pairs ----------------------> Evaluate matching
-  |                              |
-  |                              v
-  |                   Settlement checks
-  |                              |
-  |                              v
-  |                   Approved mapping (match_id)
-  |                      |         |             |
-  |                      |         |             +--> Subscribe to live prices
-  |                      |         |                          |
-  |                      |         |                          v
-  |                      |         |                    WebSockets --> Kafka
-  |                      |         |                                      |
-  |                      |         +----------------------------------+   |
-  |                      |                                            v   v
-  |                      |                                      Spark Streaming
-  |                      |                                             |
-  |                      |                                             v
-  |                      |                                      Dashboard + history
-  |                      +---------------------------+
-  |                                                  v
-  +-- Historical trades --> Trade Parquet -----> Spark batch --> Price divergence
+Kalshi and Polymarket event APIs
+    → prod/events.py → Kafka: matched-events
+    → prod/markets.py → Kafka: matched-markets
+    → prod/quotes.py → quote comparisons and candidate spreads in the terminal
 ```
 
-`event_key` links contracts to the same event. `match_id` links verified
-contracts across exchanges so Spark can compare their prices.
+## Setup
 
-## Sections
+- Use a Python environment with PySpark and `sentence-transformers`, and a Java
+  installation compatible with Spark. Activate the project's `.venv` if you
+  already have it.
+- Start a Kafka broker at `localhost:9092`. Make sure the `matched-events` and
+  `matched-markets` topics exist if automatic topic creation is disabled.
+- The scripts request the Spark Kafka connector
+  `org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0`. Use a matching Spark
+  version, or update the connector version in all three scripts to match your
+  Spark and Scala versions.
+- The first run may need network access to resolve the Kafka connector and
+  download the `sentence-transformers/all-MiniLM-L6-v2` model. The jobs use
+  public exchange endpoints.
 
-[Sections](contract_matching/discovery/sections.json) groups events by section
-and subsection. Each event stores the exchange IDs used to fetch its contracts.
+## Run the pipeline
 
-```text
-Section: Politics
-└── Subsection: U.S. elections
-    └── Event: 2028 U.S. presidential general election
-        ├── Kalshi listing: KXPRESPERSON-28
-        │   └── Contracts: one YES/NO question per listed candidate
-        └── Polymarket listing: presidential-election-winner-2028
-            └── Contracts: one YES/NO question per listed candidate
+From the repository root, run these in order and let each stage finish before
+starting the next.
+
+```bash
+python3 prod/events.py
+python3 prod/markets.py
+(cd prod && python3 quotes.py)
 ```
 
-## Event-first run
+The last command runs `python3 quotes.py` inside `prod/`. From the repository
+root, `python3 prod/quotes.py` runs the same script.
 
-Using the saved 2028 presidential election IDs, we fetched **179 real listings**
-(51 Kalshi, 128 Polymarket) and sent them through Kafka. Spark found and ranked
-**35 same-name candidate pairs**. All remain `needs_review` pending coded
-settlement checks.
+## What each stage does
 
-[Run instructions](contract_matching/discovery/README.md) ·
-[Full results](contract_matching/discovery/examples/presidential-event-candidates.json)
+### 1. Discover matching events
 
-## Real API example
+[events.py](prod/events.py) defaults to `SECTION = "Sports"` and a target of
+2,000 open events per exchange. It resolves the Kalshi category to series
+tickers and sends the corresponding tag slug to Polymarket. It balances the
+sample sizes, embeds event titles and subtitles, then scores every Kalshi–
+Polymarket event pair with cosine similarity. It prints and publishes the top
+10 candidates to `matched-events`. Set `SECTION = "Politics"` to try Politics,
+or `SECTION = None` to scan across sections.
 
-YES quotes for Oklahoma City to win the 2026–27 NBA championship, fetched on
-November 10, 2026 at 5:28 p.m. ET. The pair remains unverified.
+### 2. Match markets within one event pair
 
-| Exchange | Best bid | Best ask |
-| --- | ---: | ---: |
-| Kalshi | 14¢ | 15¢ |
-| Polymarket | 15¢ | 16¢ |
+[markets.py](prod/markets.py) reads `matched-events` from the earliest
+available offsets and selects the first record ordered by partition and offset.
+It fetches active binary markets for that event pair, embeds each event title,
+market question, and YES label, and ranks Polymarket candidates for each
+Kalshi contract by cosine similarity.
 
-For a verified binary pair, buy YES on one exchange and NO on the other.
-If exactly one side pays $1, profit is the payout minus both purchase costs
-and fees.
+By default, the script keeps the top-ranked candidate per Kalshi contract,
+then publishes it to `matched-markets` if its similarity is strictly above
+`0.8` and the normalized YES labels match. For Polymarket, the script uses
+`groupItemTitle` as matching text and maps `outcomes` to `clobTokenIds` to
+preserve the separate YES and NO token IDs.
 
-```text
-Net profit = ($1 × paired quantity) − cost of both orders − total fees
-```
+### 3. Compare quotes in both directions
 
-At the observed 15¢ Kalshi YES ask, the Polymarket NO ask plus fees would
-need to be under 85¢ per pair. This run captured YES quotes only. The planned
-check uses fresh prices and available size for both directions.
+[quotes.py](prod/quotes.py) reads `matched-markets` from the earliest
+available offsets and keeps pairs with similarity strictly above `0.9`. It
+fetches each unique YES quote once, using the Kalshi market ticker or
+Polymarket YES token ID, and compares both ways to buy YES on one exchange
+and NO on the other.
 
-[Kalshi market rules](https://kalshi.com/markets/kxnba/pro-basketball-champion?op_market_ticker=KXNBA-27-OKC) ·
-[Polymarket market rules](https://polymarket.com/event/nba-2027-champion/will-oklahoma-city-thunder-win-the-2027-nba-finals)
+The implied NO ask is `1 − YES bid`. The gross spread per pair is
+`1 − (YES ask + implied NO ask)`. A candidate requires a positive spread
+after the configured cost buffer, available size on both legs, and recent
+snapshots. The terminal output shows quote failures, directional comparisons,
+and potential opportunities. Settlement rules and actual fees still need
+review before a candidate can be treated as executable.
 
-## Historical trades
+## Reruns
 
-Store historical trades in Parquet. Spark would use the verified mapping
-and a freshness window to measure the size and frequency of price gaps.
-Settled listings can also help test matching against known pairs and near
-misses.
+Both Kafka readers start from the earliest available offsets. On a reused
+topic, `markets.py` can pick an older event pair and `quotes.py` can read
+older market matches. Use fresh topics with consistent names across all three
+scripts when you want an isolated run. If the quote stage reports no matches,
+check whether the market stage published any pairs above the stricter
+`0.9` quote threshold.
 
-## Potential feature: Related contracts
-
-Use historical data to compare taking either of two related positions alone
-with taking both. For example, pair an inflation contract with a Fed rate cut
-contract and compare payouts across all four outcomes, including fees and
-available size.
-
-## Project status
-
-| Component | Status |
-| --- | --- |
-| [Kafka ingestion](streaming/kafka/README.md) | Tested synthetic replay and one-shot REST snapshots from both exchanges |
-| [Quote sample](streaming/kafka/examples/combined-market-quotes.json) | 20 snapshots replayed from Kafka |
-| [Contract matching](contract_matching/README.md) | Exporter reads pairs already marked verified |
-| [Spark quote comparison](streaming/spark/README.md) | Bounded Kafka replay for verified pairs |
-| [Contract discovery and ranking](contract_matching/discovery/README.md) | Tested saved events in Politics and Sports through Kafka and Spark TF-IDF |
-| [NBA example](contract_matching/discovery/examples/nba-section-candidates.json) | 66 real contracts and one candidate from a configured OKC alias |
-| [Event crawler](contract_matching/discovery/README.md#discover-more-events) | Tested open, closed, and settled event discovery |
-| Automatic event linking | Live crawls search Gamma for up to 100 Kalshi events, then link pairs scoring at least 0.90 |
-| Persistent contract storage, settlement checks, and historical analysis | Planned |
-| Continuous WebSocket feeds and dashboard | Planned |
-
-## Quick start
-
-Use the [Kafka guide](streaming/kafka/README.md) for quote collection and the
-[event-first guide](contract_matching/discovery/README.md) to rank contract pairs.
+The [exploratory notebooks](exploratory%20analysis/) contain earlier versions
+of the event, market, and quote analyses.
