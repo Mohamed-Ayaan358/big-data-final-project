@@ -66,7 +66,7 @@ they change, rather than polled on a timer.
 ### Usage
 
 ```bash
-python market_tracker.py <topic> <poly_markets> <kalshi_markets> <names> [--bootstrap HOST:PORT] [--verbose]
+python market_tracker.py <topic> <poly_markets> <kalshi_markets> <names> [--bootstrap HOST:PORT] [--kalshi-key-file PATH] [--verbose]
 ```
 
 | Argument | Description |
@@ -76,6 +76,7 @@ python market_tracker.py <topic> <poly_markets> <kalshi_markets> <names> [--boot
 | `kalshi_markets` | Comma-separated Kalshi tickers. Use `-` or `none` to skip an entry |
 | `names` | Comma-separated candidate names |
 | `--bootstrap` | Kafka bootstrap servers (default `localhost:9092`) |
+| `--kalshi-key-file` | Path to the `.txt` file downloaded from Kalshi (private key + API key ID). Overrides `KALSHI_KEY_FILE` |
 | `--verbose` | Print each message as it is sent |
 
 The three lists must be the same length and in the same order. Names must be
@@ -102,8 +103,8 @@ it is never shrunk.
 - Put `-` (or `none`) in the Kalshi list for any candidate with no Kalshi
   market. They still get Polymarket data, and their Kalshi fields stay `null`.
 - Pass a lone `none` to skip Kalshi for everyone.
-- If the credentials below are still the placeholder values, Kalshi is
-  disabled for the whole run.
+- If no key file is provided (neither `--kalshi-key-file` nor
+  `KALSHI_KEY_FILE`), Kalshi is disabled for the whole run.
 
 ```bash
 python market_tracker.py pres2028 \
@@ -114,37 +115,44 @@ python market_tracker.py pres2028 \
 
 ### Kalshi credentials
 
-Set these environment variables (never put the key or its path in the source):
+Credentials come from the single `.txt` file Kalshi gives you when you create
+an API key. Pass its path with `--kalshi-key-file`, or set the `KALSHI_KEY_FILE`
+environment variable (the flag wins if both are set). Leaving both unset runs
+the tracker with Kalshi disabled.
 
-- `KALSHI_KEY_ID`: your API key ID
-- `KALSHI_PRIVATE_KEY_PATH`: path to your RSA private key (default
-  `kalshi_private.pem`)
+The file has the private key block, a blank line, an `API Key ID` heading, and
+then the key ID on the next line:
 
-For example, in PowerShell: `$env:KALSHI_KEY_ID = "..."`. Leaving
-`KALSHI_KEY_ID` unset runs the tracker with Kalshi disabled.
+```text
+-----BEGIN PRIVATE KEY-----
+<base64 lines>
+-----END PRIVATE KEY-----
 
-### Message format
-
-Each message is keyed by the candidate name, sent to that candidate's
-partition, and published whenever a price changes:
-
-```json
-{
-  "candidate": "Vance",
-  "partition": 0,
-  "polymarket": {"yes_buy": 0.31, "no_buy": 0.70, "ts": 1767000000.12},
-  "kalshi":     {"yes_buy": 0.32, "no_buy": 0.69, "ts": 1767000000.05},
-  "source": "polymarket",
-  "ts": 1767000000.12
-}
+API Key ID
+<the key id>
 ```
+
+- The loader finds the PEM block by its BEGIN/END markers, then takes the line
+  after the heading containing `Key ID`. If no such heading is found, it uses
+  the last non-empty line.
+- The key must be **Ed25519**. Any other key type is rejected at startup.
+- A missing, unreadable or invalid key file exits with an error instead of
+  silently disabling Kalshi.
+- Keep the key file out of version control.
+
+For example, in PowerShell: `$env:KALSHI_KEY_FILE = "C:\path\to\kalshi_key.txt"`.
 
 - Prices are in dollars (0 to 1).
 - `yes_buy` and `no_buy` are the cost to buy that side now:
   - Polymarket: the best ask on that outcome's token.
-  - Kalshi: `yes_buy` is the YES ask, and `no_buy` is `1 - YES bid`.
-- `source` says which venue triggered this message. The other venue's fields
-  carry its last known values, or `null` if none has arrived yet.
+  - Kalshi: the `yes_ask_dollars` and `no_ask_dollars` fields as reported by
+    Kalshi. `no_buy` is not derived from the YES side.
+- `source` says what triggered this message:
+  - `polymarket`: a Polymarket WebSocket update.
+  - `kalshi`: a Kalshi WebSocket update.
+  - `kalshi_rest`: the one-time Kalshi REST snapshot sent at startup (see below).
+  The other venue's fields carry its last known values, or `null` if none has
+  arrived yet.
 - `ts` values are Unix timestamps in seconds.
 
 ### Behavior notes
@@ -153,10 +161,16 @@ partition, and published whenever a price changes:
 - Dropped connections reconnect automatically with exponential backoff
   (1s up to 60s).
 - Polymarket markets must be binary Yes/No. Anything else exits at startup.
-- Kalshi ticker prices are assumed to arrive in cents. If your feed sends
-  dollar-denominated fields, adjust the conversion in `run_kalshi`.
-- Startup validates every Polymarket slug and Kalshi ticker, and exits with an
-  error if one is not found.
+- Kalshi's `ticker` channel only pushes when something changes, so a quiet
+  market can stay silent for a long time after connecting. To avoid empty
+  Kalshi fields, startup fetches each Kalshi market over REST and publishes its
+  current `yes_ask_dollars` and `no_ask_dollars` once, after the topic is ready
+  (`source: "kalshi_rest"`). WebSocket updates take over from there.
+- If a market has no ask on a side, the REST seed may omit that field, and the
+  seed will carry only the side that exists.
+- Startup validates every Polymarket slug, and every Kalshi ticker that will be
+  used, and exits with an error if one is not found. Kalshi tickers are not
+  checked when Kalshi is disabled.
 
 ## Settings and output
 
@@ -171,8 +185,8 @@ partition, and published whenever a price changes:
 - `quotes.py` currently uses temporary REST polling, marked in the file for
   replacement with Maanush's WebSocket collector (`market_tracker.py`). Keep
   `compare_quotes()`.
-- `market_tracker.py` takes its own command-line arguments and Kalshi
-  environment variables (see above); it is not configured through `settings.py`.
+- `market_tracker.py` takes its own command-line arguments and Kalshi key file
+  (see above); it is not configured through `settings.py`.
 
 ## Checks and limits
 
