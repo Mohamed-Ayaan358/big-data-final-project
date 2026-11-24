@@ -55,7 +55,7 @@ function Hero({ board }: { board: Board }) {
       <div className="wrap relative flex flex-1 flex-col pb-8 max-md:pb-6">
         <motion.p {...enter(0)} className="mb-4 flex w-fit max-w-full items-center gap-3 rounded-full border border-white/15 px-4 py-2 text-[14px] text-white/80">
           <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${lead && !lead.stale ? "bg-gap" : "border border-white/50"}`}
-            style={lead && !lead.stale ? { boxShadow: "0 0 10px #3DE6A1" } : undefined} />
+            style={lead && !lead.stale ? { boxShadow: "0 0 10px var(--color-gap)" } : undefined} />
           <span className="min-w-0">{fact}</span>
         </motion.p>
         <motion.h1 {...enter(1)} className="max-w-[1180px] text-[clamp(44px,6.2vw,116px)] leading-[0.92] tracking-tight">
@@ -192,7 +192,7 @@ function Pipeline({ board }: { board: Board }) {
                 <motion.span
                   aria-hidden
                   className="absolute -top-[5px] left-0 h-[11px] w-[11px] rounded-full bg-gap"
-                  style={{ boxShadow: "0 0 12px #3DE6A1" }}
+                  style={{ boxShadow: "0 0 12px var(--color-gap)" }}
                   initial={{ scale: reduced ? 1 : 0 }}
                   animate={{ scale: seen || reduced ? 1 : 0 }}
                   transition={{ duration: 0.35, ease: EASE, delay: i * 0.22 }}

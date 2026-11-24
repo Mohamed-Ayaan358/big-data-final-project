@@ -4,8 +4,12 @@ import { type LiveRow, agoSeconds, bestPairing, cents, pairings, signed, toCents
 
 const COLS = "md:grid md:grid-cols-[minmax(150px,230px)_minmax(0,1fr)_minmax(110px,150px)] md:items-center md:gap-x-8";
 
-export const spreadTone = (spread: number | null, stale: boolean) =>
-  spread == null || stale ? "text-white/60" : spread > 0 ? "text-gap" : "text-white/70";
+export function spreadTone(spread: number | null, stale: boolean): string {
+  if (spread == null || stale) return "text-white/60";
+  if (spread > 0) return "text-gap";
+  if (spread < 0) return "text-cost";
+  return "text-white/70";
+}
 
 /** The shared ruler: 0, 25, 50, 75 cents and the $1 payout line, aligned with every bar's track. */
 export function Ruler() {

@@ -1,35 +1,58 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-const SCALE = 110; // cells: 0..110 cents, so cost past the $1 line stays visible
+// The track extends to 110 cents so costs above the $1 payout stay visible.
+const BAR_SCALE_CENTS = 110;
 
-type Seg = { cls: string; from: number; to: number };
+type BarSegment = {
+  cssClass: string;
+  start: number;
+  end: number;
+};
 
-/** YES ask + NO ask laid end to end against the $1 payout line. Values are cents. */
-function segments(yes: number | null, no: number | null): Seg[] {
-  const y = Math.min(yes ?? 0, 100);
-  const n = no ?? 0;
-  const total = y + n;
-  const out: Seg[] = [];
-  if (yes != null) out.push({ cls: "seg-yes", from: 0, to: y });
-  if (no != null) out.push({ cls: "seg-no", from: y, to: Math.min(total, 100) });
-  if (yes != null && no != null) {
-    if (total < 100) out.push({ cls: "seg-gap", from: total, to: 100 });
-    else if (total > 100) out.push({ cls: "seg-cost", from: 100, to: Math.min(total, SCALE) });
+/** Place YES cost (blue), NO cost (amber), and the remaining gap (green). */
+function buildPriceSegments(yes: number | null, no: number | null): BarSegment[] {
+  const yesCost = Math.min(yes ?? 0, 100);
+  const noCost = no ?? 0;
+  const totalCost = yesCost + noCost;
+  const segments: BarSegment[] = [];
+
+  if (yes != null) {
+    segments.push({ cssClass: "seg-yes", start: 0, end: yesCost });
   }
-  return out;
+  if (no != null) {
+    segments.push({ cssClass: "seg-no", start: yesCost, end: Math.min(totalCost, 100) });
+  }
+  if (yes != null && no != null) {
+    if (totalCost < 100) {
+      // This is the price gap before fees; it does not establish settlement equivalence.
+      segments.push({ cssClass: "seg-gap", start: totalCost, end: 100 });
+    } else if (totalCost > 100) {
+      segments.push({ cssClass: "seg-cost", start: 100, end: Math.min(totalCost, BAR_SCALE_CENTS) });
+    }
+  }
+  return segments;
 }
 
-const pct = (v: number) => `${(v / SCALE) * 100}%`;
+function percentagePosition(cents: number): string {
+  return `${(cents / BAR_SCALE_CENTS) * 100}%`;
+}
 
-function Segs({ list, delay, instant }: { list: Seg[]; delay: number; instant: boolean }) {
+function BarSegments({ segments, delay, instant }: {
+  segments: BarSegment[];
+  delay: number;
+  instant: boolean;
+}) {
   return (
     <>
-      {list.map((s) => (
+      {segments.map((segment) => (
         <motion.div
-          key={s.cls}
-          className={`seg ${s.cls}`}
-          initial={{ left: pct(s.from), width: 0 }}
-          animate={{ left: pct(s.from), width: pct(Math.max(s.to - s.from, 0)) }}
+          key={segment.cssClass}
+          className={`seg ${segment.cssClass}`}
+          initial={{ left: percentagePosition(segment.start), width: 0 }}
+          animate={{
+            left: percentagePosition(segment.start),
+            width: percentagePosition(Math.max(segment.end - segment.start, 0)),
+          }}
           transition={{ duration: instant ? 0 : 0.6, ease: [0.22, 1, 0.36, 1], delay: instant ? 0 : delay }}
         />
       ))}
@@ -51,19 +74,40 @@ type Props = {
 
 export function Bar({ yes, no, stale = false, height = 36, delay = 0, active = true, line = true, label, className = "" }: Props) {
   const reduced = !!useReducedMotion();
-  const list = active ? segments(yes, no) : [];
+  const priceSegments = active ? buildPriceSegments(yes, no) : [];
   return (
     <div className={`bar ${className}`} style={{ height }} data-stale={stale} role="img" aria-label={label}>
       {!stale && (
         <div className="bar-glow" aria-hidden>
-          <Segs list={list} delay={delay} instant={reduced} />
+          <BarSegments segments={priceSegments} delay={delay} instant={reduced} />
         </div>
       )}
       <div className="bar-cells" aria-hidden>
-        <Segs list={list} delay={delay} instant={reduced} />
+        <BarSegments segments={priceSegments} delay={delay} instant={reduced} />
       </div>
-      {line && <div className="bar-line" style={{ left: pct(100) }} aria-hidden />}
+      {line && <div className="bar-line" style={{ left: percentagePosition(100) }} aria-hidden />}
     </div>
+  );
+}
+
+export function BarLegend() {
+  const colours = [
+    { label: "YES cost", swatch: "bg-yes" },
+    { label: "NO cost", swatch: "bg-no" },
+    { label: "Potential spread", swatch: "bg-gap" },
+    { label: "Cost above $1", swatch: "bg-cost" },
+    { label: "Stale", swatch: "bg-stale hatch" },
+  ];
+
+  return (
+    <ul aria-label="Price bar colours" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-white/65">
+      {colours.map(({ label, swatch }) => (
+        <li key={label} className="flex items-center gap-2">
+          <span aria-hidden className={`h-2.5 w-2.5 rounded-sm ${swatch}`} />
+          {label}
+        </li>
+      ))}
+    </ul>
   );
 }
 

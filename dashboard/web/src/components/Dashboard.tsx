@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { RefreshCw } from "lucide-react";
-import { Bar, Ticker } from "./Bar";
+import { Bar, BarLegend, Ticker } from "./Bar";
 import { Chart } from "./Chart";
 import { PipelineControls } from "./PipelineControls";
+import { PipelineStages } from "./PipelineStages";
 import { Pairs, spreadTone } from "./Pairs";
 import {
-  type Board, type Comparison, agoSeconds, ago, cents, headline, isStale, leadOf, money, navigate, num, signed, spreadOf, title,
+  type Board, type Comparison, agoSeconds, cents, headline, isStale, leadOf, money, navigate, num, signed, spreadOf, title,
   toCents, useBoard, useHistory,
 } from "../lib";
 
@@ -27,25 +27,34 @@ function Lead({ board }: { board: Board }) {
   const stale = lead?.stale ?? false;
   const value = lead?.value ?? null;
   let verdict = "";
+  let heading = "Best spread right now";
+
   if (lead?.source === "live") {
     const ageText = lead.age == null ? "unknown age" : `${agoSeconds(Math.max(0, lead.age))} old`;
-    verdict = stale
-      ? `Not trusted. Oldest leg is ${ageText}; the tracker sends only on a price change.`
-      : (value ?? 0) > 0 ? `Potential candidate. Both legs priced within ${agoSeconds(Math.max(5, lead.age ?? 0))}.`
-        : `Nothing open. The closest pair costs ${cents(-(value ?? 0))} more than $1.`;
+    heading = stale || (value ?? 0) <= 0 ? "Closest pair to $1 on the live feed" : "Best spread on the live feed";
+    if (stale) {
+      verdict = `Not trusted. Oldest leg is ${ageText}; the tracker sends only on a price change.`;
+    } else if ((value ?? 0) > 0) {
+      verdict = `Potential candidate. Both legs priced within ${agoSeconds(Math.max(5, lead.age ?? 0))}.`;
+    } else {
+      verdict = `Nothing open. The closest pair costs ${cents(-(value ?? 0))} more than $1.`;
+    }
   } else if (lead) {
-    verdict = stale
-      ? "From the last quotes run. Not a live candidate (old or not flagged), so not trusted."
-      : lead.candidate
-        ? "Potential candidate. Fresh prices passed the pipeline screening checks."
-        : "No trade passes the pipeline screening checks.";
+    heading = stale || (value ?? 0) <= 0 ? "Closest pair to $1 in the last quotes run" : "Best cross-exchange spread right now";
+    if (stale) {
+      verdict = "From the last quotes run. Not a live candidate (old or not flagged), so not trusted.";
+    } else if (lead.candidate) {
+      verdict = "Potential candidate. Fresh prices passed the pipeline screening checks.";
+    } else {
+      verdict = "No trade passes the pipeline screening checks.";
+    }
   }
   const text = value == null ? "—" : signed(value);
   const tone = value == null ? "text-white/40" : spreadTone(value, stale);
 
   return (
     <section aria-label="Best spread right now" className="wrap pt-8 md:pt-14">
-      <p className="label">{lead?.source === "live" ? (stale || (value ?? 0) <= 0 ? "Closest pair to $1 on the live feed" : "Best spread on the live feed") : lead ? (stale || (value ?? 0) <= 0 ? "Closest pair to $1 in the last quotes run" : "Best cross-exchange spread right now") : "Best spread right now"}</p>
+      <p className="label">{heading}</p>
       <div className="mt-2 flex flex-col gap-x-14 gap-y-6 lg:flex-row lg:items-end lg:justify-between">
         <Ticker value={text} className={`font-heading italic leading-[0.78] tracking-tight text-[clamp(112px,23vw,320px)] ${tone}`} />
         <div className="max-w-[460px] pb-2 lg:pb-5">
@@ -57,7 +66,7 @@ function Lead({ board }: { board: Board }) {
                 <span
                   aria-hidden
                   className={`mt-[7px] h-2.5 w-2.5 shrink-0 rounded-full ${stale ? "border border-white/50" : "bg-gap"}`}
-                  style={stale ? undefined : { boxShadow: "0 0 12px #3DE6A1" }}
+                  style={stale ? undefined : { boxShadow: "0 0 12px var(--color-gap)" }}
                 />
                 <p className="text-[17px] leading-6">{verdict}</p>
               </div>
@@ -80,49 +89,8 @@ function Lead({ board }: { board: Board }) {
           </div>
         </motion.div>
       </div>
+      <BarLegend />
       <p className="mt-6 max-w-[900px] text-[13px] leading-5 text-white/65" role="note">{DISCLAIMER}</p>
-    </section>
-  );
-}
-
-const STAGES: { key: "events" | "matches" | "quotes" | "comparisons" | "live"; name: string; hint: string; unit: string }[] = [
-  { key: "events", name: "Events", hint: "Run prod/events.py", unit: "rows" },
-  { key: "matches", name: "Markets", hint: "Run prod/markets.py", unit: "rows" },
-  { key: "quotes", name: "Quotes", hint: "Run prod/quotes.py", unit: "rows" },
-  { key: "comparisons", name: "Opportunities", hint: "Run prod/quotes.py and prod/kafka.py", unit: "directions" },
-  { key: "live", name: "Live feed", hint: "Start with --kafka-broker and --live-topic", unit: "candidates" },
-];
-
-function Rail({ board }: { board: Board }) {
-  const s = board.summary;
-  return (
-    <section aria-label="Pipeline stages" className="wrap mt-14 md:mt-20">
-      <ol className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-5">
-        {STAGES.map(({ key, name, hint, unit }) => {
-          const info = !s ? null : key === "live" ? s.live : s.sources[key];
-          const ok = !!info && info.available && !info.error;
-          const note = !info ? "" : info.error ? "Could not read; see server log" : !info.available ? hint
-            : key === "live" && s!.live.state === "connecting" ? "Connecting" : key === "comparisons" ? `${s!.candidates} candidate${s!.candidates === 1 ? "" : "s"}, ${ago(info.modified_at)} ago`
-            : info.modified_at ? `${ago(info.modified_at)} ago` : "waiting for first message";
-          return (
-            <li key={key} className={key === "live" ? "col-span-2 md:col-span-1" : ""}>
-              <div className="relative border-t border-white/15 pt-4">
-                <span
-                  aria-hidden
-                  className={`absolute -top-[5px] left-0 h-[9px] w-[9px] rounded-full ${ok ? "bg-gap" : info?.error ? "bg-cost" : "border border-white/50 bg-black"}`}
-                  style={ok ? { boxShadow: "0 0 10px #3DE6A1" } : undefined}
-                />
-                <div className="label">{name}</div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <Ticker value={info ? num(info.rows, 0) : "…"} className="text-[34px] font-light leading-9" />
-                  <span className="text-[13px] text-white/65">{unit}</span>
-                </div>
-                <div className="mt-1 min-h-[20px] text-[13px] leading-5 text-white/65">{note}</div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
     </section>
   );
 }
@@ -194,7 +162,7 @@ function Contracts({ rows }: { rows: Comparison[] }) {
               <li key={`${r.match_id}-${r.buy_yes_exchange}`} className="rule-b grid gap-x-8 gap-y-4 py-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(110px,1fr)] md:items-center">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-[17px] font-medium leading-6">
-                    {r.live_candidate === true && <span className="h-2 w-2 shrink-0 rounded-full bg-gap" style={{ boxShadow: "0 0 8px #3DE6A1" }} aria-label="Live candidate" />}
+                    {r.live_candidate === true && <span className="h-2 w-2 shrink-0 rounded-full bg-gap" style={{ boxShadow: "0 0 8px var(--color-gap)" }} aria-label="Live candidate" />}
                     <span className="truncate">{r.kalshi_title ?? "—"}</span>
                     {r.section && <span className="shrink-0 text-[12px] font-normal uppercase tracking-wide text-white/50">{r.section}</span>}
                   </div>
@@ -210,6 +178,11 @@ function Contracts({ rows }: { rows: Comparison[] }) {
                     {cents(r.buy_yes_ask)} + {cents(r.buy_no_ask)} = {cents(r.total_cost)} · {stale ? "stale snapshot" : "fresh snapshot"}
                     {r.quote_error ? ` · ${r.quote_error}` : ""}
                   </div>
+                  {stale && (
+                    <p className="mt-2 text-[13px] leading-5 text-white/65">
+                      Greyed out: quotes failed freshness checks, including a 120-second age limit. This saved spread isn’t a current candidate.
+                    </p>
+                  )}
                 </div>
                 <div className="md:text-right">
                   <div className={`font-heading text-[34px] italic leading-none ${spreadTone(spread, stale)}`}>{signed(spread)}</div>
@@ -261,7 +234,7 @@ function Quotes({ rows }: { rows: Board["quotes"] }) {
                   <span className="text-right text-white/60 md:text-right">{num(r.ask_size, 2)}</span>
                   <span className="text-white/60 max-md:col-span-2">{r.fetched_at ? new Date(r.fetched_at).toLocaleString() : "—"}</span>
                 </div>
-                {r.error && <p className="mt-2 flex items-center gap-2 text-[14px] text-[#E38A75]"><span className="h-2 w-2 rounded-full bg-cost" aria-hidden />{r.error}</p>}
+                {r.error && <p className="mt-2 flex items-center gap-2 text-[14px] text-cost"><span className="h-2 w-2 rounded-full bg-cost" aria-hidden />{r.error}</p>}
               </li>
             ))}
           </ul>
@@ -295,9 +268,12 @@ function Events({ rows }: { rows: Board["events"] }) {
 }
 
 export default function Dashboard() {
-  const [auto, setAuto] = useState(true);
   const [section, setSection] = useState("all");
-  const board = useBoard(auto);
+  const board = useBoard();
+  const visibleComparisons = board.comparisons.filter(
+    (comparison) => section === "all" || comparison.section === section
+  );
+  const filteredBoard = { ...board, comparisons: visibleComparisons };
   const [selected, setSelected] = useState<string | null>(null);
   const liveRows = board.live?.rows ?? [];
   const lead = headline(board.live);
@@ -313,28 +289,23 @@ export default function Dashboard() {
           <Wordmark />
           <div className="flex items-center gap-3 text-sm md:gap-6">
             <span className="flex items-center gap-2 text-white/75" aria-live="polite">
-              <span aria-hidden className={`h-2 w-2 rounded-full ${stateOk ? "bg-gap" : "border border-white/50"}`} style={stateOk ? { boxShadow: "0 0 10px #3DE6A1" } : undefined} />
+              <span aria-hidden className={`h-2 w-2 rounded-full ${stateOk ? "bg-gap" : "border border-white/50"}`} style={stateOk ? { boxShadow: "0 0 10px var(--color-gap)" } : undefined} />
               <span className="hidden sm:inline">Live feed </span>{state}
             </span>
             <span className="hidden text-white/65 md:inline">
               {board.refreshedAt ? `Refreshed ${board.refreshedAt.toLocaleTimeString()}` : "Not refreshed yet"}
             </span>
-            <button type="button" className="pill-btn" aria-pressed={auto} onClick={() => setAuto(!auto)}>
-              <span className="hidden sm:inline">Auto-refresh every 15 s</span><span className="sm:hidden">Auto</span>
-            </button>
-            <button type="button" className="pill-btn" onClick={board.refresh} aria-label="Refresh now">
-              <RefreshCw className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">Refresh</span>
-            </button>
+            <span className="text-white/60">Updates every 15 s</span>
           </div>
         </div>
       </header>
-      {board.failed && <p role="status" className="wrap pt-4 text-sm text-[#E38A75]">Some data could not be refreshed. Showing the last good data.</p>}
+      {board.failed && <p role="status" className="wrap pt-4 text-sm text-cost">Some data could not be refreshed. Showing the last good data.</p>}
 
       <main>
         <h1 className="sr-only">Spreadboard live board</h1>
         <PipelineControls section={section} onSection={setSection} />
-        <Lead board={{ ...board, comparisons: board.comparisons.filter((row) => section === "all" || row.section === section) }} />
-        <Rail board={board} />
+        <Lead board={filteredBoard} />
+        <PipelineStages summary={board.summary} />
 
         <section className="wrap mt-24 md:mt-36" aria-labelledby="h-pairs">
           <Heading note="Each bar is YES plus NO against the $1 line. Open the pair for all three pairings and the raw asks.">Live pairs</Heading>
@@ -350,7 +321,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        <Contracts rows={board.comparisons.filter((row) => section === "all" || row.section === section)} />
+        <Contracts rows={visibleComparisons} />
 
         <section className="wrap mt-24 md:mt-36">
           <Heading note="Tracker prices for the chosen candidate. Move over the chart to read a moment.">History</Heading>

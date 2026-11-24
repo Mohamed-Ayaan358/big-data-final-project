@@ -10,6 +10,14 @@
 @tailwind utilities;
 
 @layer base {
+  /* Edit the dashboard palette here; bars and Tailwind colour classes share it. */
+  :root {
+    --color-yes: #60A5FA;
+    --color-no: #FBBF24;
+    --color-gap: #3DE6A1;
+    --color-cost: #F87171;
+    --color-stale: #94A3B8;
+  }
   body { font-family: 'Barlow', sans-serif; background: #000; color: #fff; }
   h1, h2, h3 { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; }
   html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
@@ -54,6 +62,19 @@
   @media (min-width: 1024px) { .wrap { width: min(100% - 160px, 1280px); } }
 
   .label { font-size: 13px; line-height: 16px; font-weight: 500; color: rgba(255, 255, 255, 0.62); }
+  .stage-tooltip {
+    position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 30;
+    width: min(280px, calc(100vw - 48px)); padding: 12px 14px;
+    background: #151515; color: #fff; border: 1px solid rgba(255,255,255,.22);
+    border-radius: 8px; font-size: 13px; line-height: 1.5;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  @media (max-width: 767px) {
+    .pipeline-stage:nth-child(even) .stage-tooltip { left: auto; right: 0; }
+  }
+  @media (min-width: 768px) {
+    .pipeline-stage:last-child .stage-tooltip { left: auto; right: 0; }
+  }
   .rule-b { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
   .rule-t { border-top: 1px solid rgba(255, 255, 255, 0.1); }
 
@@ -70,13 +91,13 @@
   .bar-glow { top: -4px; bottom: -4px; filter: blur(16px); opacity: 0.5; pointer-events: none; }
   .seg { position: absolute; top: 0; bottom: 0; }
   .bar-glow .seg { top: 4px; bottom: 4px; }
-  .seg-yes { background: #ECEDEF; }
-  .seg-no { background: #4C8DFF; }
-  .seg-gap { background: #3DE6A1; }
-  .seg-cost { background: #B4543F; }
+  .seg-yes { background: var(--color-yes); }
+  .seg-no { background: var(--color-no); }
+  .seg-gap { background: var(--color-gap); }
+  .seg-cost { background: var(--color-cost); }
   .bar-glow .seg-yes, .bar-glow .seg-cost { opacity: 0.25; }
   /* Stale legs are unpowered: desaturated cells under hatching, no glow. */
-  .bar[data-stale="true"] .seg { filter: saturate(0.1); opacity: 0.4; }
+  .bar[data-stale="true"] .seg { background: var(--color-stale); opacity: 0.4; }
   .bar[data-stale="true"] .bar-cells::after {
     content: ''; position: absolute; inset: 0;
     background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.85) 3px 4.5px);
@@ -101,6 +122,8 @@
   }
   .field::placeholder { color: rgba(255,255,255,.45); }
   .field:hover { border-color: rgba(255,255,255,.4); }
+  select.field { color-scheme: dark; background-color: #111; }
+  select.field option { background-color: #111; color: #fff; }
   .pill-btn {
     min-height: 44px; padding: 0 18px; border-radius: 9999px; border: 1px solid rgba(255,255,255,.22);
     font-size: 14px; font-weight: 500; color: #fff; background: transparent; display: inline-flex; align-items: center;

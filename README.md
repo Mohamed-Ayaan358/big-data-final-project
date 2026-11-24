@@ -6,6 +6,16 @@ Compare real Kalshi and Polymarket contracts and screen their prices for potenti
 
 **Frontend:** `dashboard/web/` — React dashboard served by `dashboard/server.py`.
 
+```text
+Event APIs    -> prod/events.py
+                       | Kafka: matched-events
+Contract APIs -> prod/markets.py
+                       | Kafka: matched-markets
+Price APIs    -> prod/quotes.py
+                       | Kafka: quote-updates
+                prod/kafka.py -> Parquet -> dashboard/server.py -> React
+```
+
 ## Run
 
 Requires Python 3.11, compatible Java, Node.js and a running Kafka broker at `127.0.0.1:9092`.
