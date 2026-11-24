@@ -1,4 +1,4 @@
-"""Fetch matched YES quotes and screen both directions for potential arbitrage."""
+"""Fetch matched YES and NO asks and screen both directions for potential arbitrage."""
 
 import json
 import os
@@ -40,6 +40,7 @@ MAX_FETCH_AGE_SECONDS = 120
 MAX_PAIR_FETCH_GAP_SECONDS = 30
 KALSHI_API = "https://external-api.kalshi.com/trade-api/v2"
 POLYMARKET_CLOB = "https://clob.polymarket.com"
+POLYMARKET_GAMMA = "https://gamma-api.polymarket.com"
 
 
 # Public quote requests and exchange-specific order book normalization
@@ -88,7 +89,7 @@ def number(value):
     return result
 
 
-def kalshi_yes(payload, contract_id):
+def kalshi_quotes(payload, contract_id):
     market = payload["market"]
     if market["ticker"] != contract_id or market.get("status") != "active":
         raise ValueError("Unexpected ticker or inactive Kalshi market")
@@ -101,11 +102,19 @@ def kalshi_yes(payload, contract_id):
         available = size is not None and size > 0 and price is not None
         result[side] = float(price) if available else None
         result[side + "_size"] = float(size) if available else None
+    no_ask = number(market.get("no_ask_dollars"))
+    if no_ask is not None and not 0 <= no_ask <= 1:
+        raise ValueError("Price outside [0, 1]")
+    # Kalshi exposes the matching YES bid quantity as the NO ask quantity.
+    no_size = number(market.get("no_ask_size_fp", market.get("yes_bid_size_fp")))
+    no_size = float(no_size) if no_size is not None and no_size > 0 else None
+    result["no_ask"] = float(no_ask) if no_ask is not None and no_size else None
+    result["no_ask_size"] = no_size if result["no_ask"] is not None else None
     result["exchange_timestamp"] = None  # Metadata updated_time is not quote time.
     return result
 
 
-def polymarket_yes(book, contract_id):
+def polymarket_quote(book, contract_id):
     if str(book["asset_id"]) != contract_id:
         raise ValueError("Unexpected Polymarket token")
     result = {}
@@ -131,7 +140,7 @@ def polymarket_yes(book, contract_id):
     return result
 
 
-def fetch_yes(exchange, contract_id):
+def fetch_quote(exchange, contract_id):
     result = dict(
         exchange=exchange,
         contract_id=contract_id,
@@ -139,16 +148,18 @@ def fetch_yes(exchange, contract_id):
         ask=None,
         bid_size=None,
         ask_size=None,
+        no_ask=None,
+        no_ask_size=None,
         exchange_timestamp=None,
         error=None,
     )
     try:
         if exchange == "kalshi":
             payload = get_json(f"{KALSHI_API}/markets/{quote(contract_id, safe='')}")
-            result.update(kalshi_yes(payload, contract_id))
+            result.update(kalshi_quotes(payload, contract_id))
         else:
             payload = get_json(f"{POLYMARKET_CLOB}/book", token_id=contract_id)
-            result.update(polymarket_yes(payload, contract_id))
+            result.update(polymarket_quote(payload, contract_id))
         if (
             result["bid"] is not None
             and result["ask"] is not None
@@ -169,6 +180,8 @@ def fetch_yes(exchange, contract_id):
             ask=None,
             bid_size=None,
             ask_size=None,
+            no_ask=None,
+            no_ask_size=None,
             error=f"{type(error).__name__}: {error}",
         )
     result["fetched_at"] = datetime.now(timezone.utc)
@@ -178,25 +191,33 @@ def fetch_yes(exchange, contract_id):
 # Compare one YES/NO direction using the same cached snapshots for every match
 def directional_record(match, buy_yes_exchange, buy_no_exchange, now, quote_cache):
     buy = quote_cache[(buy_yes_exchange, str(match[f"{buy_yes_exchange}_contract_id"]))]
-    no_quote = quote_cache[
-        (buy_no_exchange, str(match[f"{buy_no_exchange}_contract_id"]))
-    ]
+    if buy_no_exchange == "kalshi":
+        no_quote = quote_cache[("kalshi", str(match["kalshi_contract_id"]))]
+        no_ask, no_size = no_quote.get("no_ask"), no_quote.get("no_ask_size")
+    else:
+        no_token = match.get("polymarket_no_token_id")
+        no_quote = quote_cache.get(("polymarket", str(no_token)))
+        no_ask = no_quote["ask"] if no_quote else None
+        no_size = no_quote["ask_size"] if no_quote else None
     ask = buy["ask"]
-    # A YES bid implies the opposite side's NO ask and available size.
-    no_ask = 1.0 - no_quote["bid"] if no_quote["bid"] is not None else None
     total_cost = ask + no_ask if ask is not None and no_ask is not None else None
     spread = 1.0 - total_cost if total_cost is not None else None
-    size = min(buy["ask_size"], no_quote["bid_size"]) if spread is not None else None
-    gap = abs((buy["fetched_at"] - no_quote["fetched_at"]).total_seconds())
-    age = max((now - q["fetched_at"]).total_seconds() for q in (buy, no_quote))
+    size = min(buy["ask_size"], no_size) if spread is not None else None
+    quotes = (buy, no_quote) if no_quote else (buy,)
+    gap = (
+        abs((buy["fetched_at"] - no_quote["fetched_at"]).total_seconds())
+        if no_quote else None
+    )
+    age = max((now - q["fetched_at"]).total_seconds() for q in quotes)
     book_ages = [
         (now - q["exchange_timestamp"]).total_seconds()
-        for q in (buy, no_quote)
+        for q in quotes
         if q["exchange_timestamp"] is not None
     ]
     # Check local fetch times and any exchange-provided book timestamp.
     recent = (
         age <= MAX_FETCH_AGE_SECONDS
+        and gap is not None
         and gap <= MAX_PAIR_FETCH_GAP_SECONDS
         and all(0 <= a <= MAX_FETCH_AGE_SECONDS for a in book_ages)
     )
@@ -219,7 +240,7 @@ def directional_record(match, buy_yes_exchange, buy_no_exchange, now, quote_cach
         "buy_yes_ask": ask,
         "buy_no_ask": no_ask,
         "total_cost": total_cost,
-        "no_quote_is_implied": True,
+        "no_quote_is_implied": False,
         "gross_spread": spread,
         "spread_after_buffer": adjusted,
         "top_size": size,
@@ -230,8 +251,8 @@ def directional_record(match, buy_yes_exchange, buy_no_exchange, now, quote_cach
         "is_candidate": bool(
             adjusted is not None and adjusted > 0 and size > 0 and recent
         ),
-        "quote_error": "; ".join(q["error"] for q in (buy, no_quote) if q["error"])
-        or None,
+        "quote_error": "; ".join(q["error"] for q in quotes if q["error"])
+        or ("Polymarket NO token unavailable" if no_quote is None else None),
     }
 
 
@@ -239,13 +260,12 @@ def collect_rest_quotes(matches):
     """Fetch one snapshot per contract, keyed by (exchange, contract_id)."""
     # Temporary REST collector: replace with Maanush's WebSocket quote source.
     # Preserve bid/ask, sizes, fetched_at, exchange_timestamp and error fields.
-    keys = list(
-        dict.fromkeys(
-            (exchange, str(match[f"{exchange}_contract_id"]))
-            for match in matches
-            for exchange in ("kalshi", "polymarket")
-        )
-    )
+    keys = {}
+    for match in matches:
+        keys[("kalshi", str(match["kalshi_contract_id"]))] = None
+        keys[("polymarket", str(match["polymarket_contract_id"]))] = None
+        if match.get("polymarket_no_token_id"):
+            keys[("polymarket", str(match["polymarket_no_token_id"]))] = None
     lock = threading.Lock()
     next_request = [time.monotonic()]
 
@@ -254,10 +274,28 @@ def collect_rest_quotes(matches):
             scheduled = max(time.monotonic(), next_request[0])
             next_request[0] = scheduled + REQUEST_INTERVAL
         time.sleep(max(0, scheduled - time.monotonic()))
-        return key, fetch_yes(*key)
+        return key, fetch_quote(*key)
 
     with ThreadPoolExecutor(max_workers=QUOTE_WORKERS) as workers:
         return dict(workers.map(fetch_one, keys))
+
+
+def lookup_no_token(yes_token):
+    """Resolve a NO token for a legacy match that only stored the YES token."""
+    try:
+        markets = get_json(f"{POLYMARKET_GAMMA}/markets", clob_token_ids=yes_token)
+        for market in markets:
+            outcomes = market["outcomes"]
+            tokens = market["clobTokenIds"]
+            outcomes = json.loads(outcomes) if isinstance(outcomes, str) else outcomes
+            tokens = json.loads(tokens) if isinstance(tokens, str) else tokens
+            outcomes = [outcome.casefold() for outcome in outcomes]
+            if len(tokens) == len(outcomes) == 2 and set(outcomes) == {"yes", "no"}:
+                if str(tokens[outcomes.index("yes")]) == yes_token:
+                    return str(tokens[outcomes.index("no")])
+    except (HTTPError, URLError, TimeoutError, KeyError, TypeError, ValueError) as error:
+        print(f"Polymarket NO token lookup failed for {yes_token}: {error}")
+    return None
 
 
 def process_matches(spark, config, records):
@@ -284,7 +322,7 @@ def process_matches(spark, config, records):
                 raise ValueError(f"Match missing {field}")
     print(f"Loaded {len(matches)} pairs from Kafka")
 
-    # 2. Fetch each unique YES quote once and display failures alongside the snapshots.
+    # 2. Fetch each market ticker or token once per cycle.
     quote_cache = collect_rest_quotes(matches)
     compare_quotes(spark, config, matches, quote_cache)
 
@@ -294,7 +332,8 @@ def compare_quotes(spark, config, matches, quote_cache):
     global COST_BUFFER
     COST_BUFFER = config.cost_buffer
     QUOTE_SCHEMA = """exchange STRING, contract_id STRING, bid DOUBLE, ask DOUBLE,
-        bid_size DOUBLE, ask_size DOUBLE, exchange_timestamp TIMESTAMP, error STRING, fetched_at TIMESTAMP"""
+        bid_size DOUBLE, ask_size DOUBLE, no_ask DOUBLE, no_ask_size DOUBLE,
+        exchange_timestamp TIMESTAMP, error STRING, fetched_at TIMESTAMP"""
     quotes_df = spark.createDataFrame(list(quote_cache.values()), QUOTE_SCHEMA).cache()
     quotes_df.count()
     quotes_df.orderBy("exchange", "contract_id").show(100, truncate=False)
@@ -427,8 +466,18 @@ def run_rest_polling(spark, config):
                         known[record["match_id"]] = record
                 if known:
                     index = section_index(config.data_dir)
+                    no_tokens = {
+                        str(pair["polymarket_contract_id"]): pair["polymarket_no_token_id"]
+                        for pair in known.values() if pair.get("polymarket_no_token_id")
+                    }
                     for pair in known.values():
                         pair["section"] = pair_section(pair, index)
+                        if not pair.get("polymarket_no_token_id") and pair.get("polymarket_contract_id"):
+                            yes_token = str(pair["polymarket_contract_id"])
+                            if yes_token not in no_tokens:
+                                no_tokens[yes_token] = lookup_no_token(yes_token)
+                            if no_tokens[yes_token]:
+                                pair["polymarket_no_token_id"] = no_tokens[yes_token]
                     try:
                         process_matches(spark, config, list(known.values()))
                     finally:
