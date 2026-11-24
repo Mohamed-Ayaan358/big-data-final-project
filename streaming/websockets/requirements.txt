@@ -1,0 +1,4 @@
+confluent-kafka
+requests
+websockets>=14
+cryptography
