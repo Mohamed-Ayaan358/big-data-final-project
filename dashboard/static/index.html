@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cross-Market Arbitrage Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Cross-Market Prediction Market Arbitrage</h1>
+    <div class="controls">
+      <span id="refreshed" class="muted">Last refreshed: never</span>
+      <label><input type="checkbox" id="auto" checked> Auto-refresh every 15 s</label>
+      <button type="button" id="refresh">Refresh</button>
+    </div>
+  </header>
+
+  <p class="banner" role="note">Similarity is not settlement verification. Spreads are gross: fees excluded, NO asks implied from YES bids. Analysis only — no orders are placed.</p>
+  <p id="error" class="error" role="status" hidden></p>
+
+  <main>
+    <section aria-labelledby="pipeline-title">
+      <h2 id="pipeline-title">Pipeline</h2>
+      <ol class="pipeline">
+        <li class="stage" data-source="events" data-hint="no data yet — run contract_matching/discovery/discover_events.py">
+          <h3>Events</h3>
+          <p class="count">…</p>
+          <p class="fresh"></p>
+          <p class="note"></p>
+        </li>
+        <li class="stage" data-source="matches" data-hint="no data yet — run Cleanup/contracts.py">
+          <h3>Markets (matches)</h3>
+          <p class="count">…</p>
+          <p class="fresh"></p>
+          <p class="note"></p>
+        </li>
+        <li class="stage" data-source="quotes" data-hint="no data yet — run Cleanup/quotes.py">
+          <h3>Quotes</h3>
+          <p class="count">…</p>
+          <p class="fresh"></p>
+          <p class="note"></p>
+        </li>
+        <li class="stage" data-source="comparisons" data-hint="no data yet — run Cleanup/quotes.py">
+          <h3>Opportunities</h3>
+          <p class="count">…</p>
+          <p class="fresh"></p>
+          <p class="note"></p>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="opp-title">
+      <h2 id="opp-title">Opportunities</h2>
+      <div class="filters">
+        <label><input type="checkbox" id="candidates-only"> Candidates only</label>
+        <label>Min similarity <input type="number" id="min-sim" min="0" max="1" step="0.01"></label>
+        <label>Search <input type="search" id="search" placeholder="Contract title or label"></label>
+      </div>
+      <p id="opp-count" class="muted"></p>
+      <div class="table-wrap"><table id="opportunities"></table></div>
+    </section>
+
+    <section aria-labelledby="quotes-title">
+      <h2 id="quotes-title">Quotes</h2>
+      <div class="table-wrap"><table id="quotes"></table></div>
+    </section>
+
+    <section aria-labelledby="history-title">
+      <h2 id="history-title">History</h2>
+      <label>Contract <select id="contract"></select></label>
+      <p id="history-note" class="muted"></p>
+      <svg id="chart" viewBox="0 0 640 260" role="img" aria-label="Bid and ask over time for the selected contract"></svg>
+      <p class="legend muted"><span class="swatch bid"></span> Bid (¢) <span class="swatch ask"></span> Ask (¢)</p>
+    </section>
+
+    <section aria-labelledby="events-title">
+      <h2 id="events-title">Events</h2>
+      <div class="table-wrap"><table id="events"></table></div>
+    </section>
+  </main>
+</body>
+</html>
