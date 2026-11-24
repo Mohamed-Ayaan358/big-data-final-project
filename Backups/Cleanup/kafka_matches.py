@@ -13,9 +13,16 @@ def publish_matches(broker, topic, event_key, matches):
     batch = {"schema_version": 1, "event_key": event_key, "matches": matches}
     value = json.dumps(batch, default=json_value).encode("utf-8")
     if len(value) > 900_000:
-        raise ValueError("Match batch exceeds 900 KB; split the event selection before publishing")
-    producer = Producer({"bootstrap.servers": broker, "enable.idempotence": True,
-                         "message.timeout.ms": 10000})
+        raise ValueError(
+            "Match batch exceeds 900 KB; split the event selection before publishing"
+        )
+    producer = Producer(
+        {
+            "bootstrap.servers": broker,
+            "enable.idempotence": True,
+            "message.timeout.ms": 10000,
+        }
+    )
     errors = []
 
     def delivered(error, message):
@@ -34,8 +41,14 @@ def receive_matches(broker, topic, group, timeout):
     """Commit only after the caller successfully saves the quote results."""
     from confluent_kafka import Consumer, KafkaException
 
-    consumer = Consumer({"bootstrap.servers": broker, "group.id": group,
-                         "auto.offset.reset": "earliest", "enable.auto.commit": False})
+    consumer = Consumer(
+        {
+            "bootstrap.servers": broker,
+            "group.id": group,
+            "auto.offset.reset": "earliest",
+            "enable.auto.commit": False,
+        }
+    )
     try:
         consumer.subscribe([topic])
         deadline = time.monotonic() + timeout
@@ -46,10 +59,17 @@ def receive_matches(broker, topic, group, timeout):
             if message.error():
                 raise KafkaException(message.error())
             batch = json.loads(message.value())
-            if batch.get("schema_version") != 1 or not isinstance(batch.get("matches"), list):
+            if batch.get("schema_version") != 1 or not isinstance(
+                batch.get("matches"), list
+            ):
                 raise ValueError("Unsupported matched-contract batch")
             for match in batch["matches"]:
-                for field in ("match_id", "kalshi_contract_id", "polymarket_contract_id", "cosine_similarity"):
+                for field in (
+                    "match_id",
+                    "kalshi_contract_id",
+                    "polymarket_contract_id",
+                    "cosine_similarity",
+                ):
                     if match.get(field) is None:
                         raise ValueError(f"Match missing {field}")
             yield batch

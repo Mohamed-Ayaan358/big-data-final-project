@@ -5,7 +5,7 @@
 Start a local Kafka broker, then run these commands from the repo root.
 
 ```sh
-cd streaming/kafka
+cd Backups/streaming/kafka
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -20,8 +20,8 @@ a new consumer can replay both.
 From the repo root, use a Kalshi ticker or a Polymarket outcome token ID.
 
 ```sh
-python streaming/kafka/fetch_contract_quote.py kalshi YOUR_TICKER --outcome YES
-python streaming/kafka/fetch_contract_quote.py polymarket YOUR_YES_TOKEN_ID --outcome YES
+python Backups/streaming/kafka/fetch_contract_quote.py kalshi YOUR_TICKER --outcome YES
+python Backups/streaming/kafka/fetch_contract_quote.py polymarket YOUR_YES_TOKEN_ID --outcome YES
 ```
 
 For Polymarket, use the token ID for the outcome you pass. The order book

@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "streaming" / "kafka"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "streaming" / "kafka"))
 from kafka_contract_records import create_topic, publish_contract_records
 
 

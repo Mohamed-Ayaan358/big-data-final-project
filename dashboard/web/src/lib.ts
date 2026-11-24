@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Shapes follow dashboard/server.py. Every field can be null: the pipeline writes partial rows.
+// Shapes follow prod/dashboard.py. Every field can be null: the pipeline writes partial rows.
 export type Venue = { yes_buy: number | null; no_buy: number | null; ts: number | null };
 export type LiveRow = {
   candidate: string; ts: number | null; polymarket: Venue; kalshi: Venue;
@@ -187,7 +187,7 @@ export function usePath() {
 
 /** What the page leads with: the live headline pair, else the best pair from the last quotes run. */
 export type Lead = {
-  value: number | null; name: string; pairLine: string; yes: number | null; no: number | null; stale: boolean;
+  value: number | null; name: string; pairLine: string; candidate: boolean; yes: number | null; no: number | null; stale: boolean;
   source: "live" | "quotes"; age: number | null; spreadKey: string;
 };
 export function leadOf(board: Pick<Board, "live" | "comparisons">): Lead | null {
@@ -205,7 +205,7 @@ function liveLead(liveBoard: Board["live"]): Lead | null {
   if (!live) return null;
   const { row, pair } = live;
   return {
-    value: row.best_spread, name: row.candidate, stale: live.stale, source: "live", age: row.best_leg_age_seconds,
+    value: row.best_spread, name: row.candidate, candidate: row.is_candidate, stale: live.stale, source: "live", age: row.best_leg_age_seconds,
     yes: toCents(pair.yes), no: toCents(pair.no), spreadKey: pair.key,
     pairLine: `${pair.short}: ${cents(pair.yes)} + ${cents(pair.no)} = ${cents(pair.yes! + pair.no!)}`,
   };
@@ -218,7 +218,7 @@ function quotesLead(comparisons: Comparison[]): Lead | null {
   const real = rows.filter((r) => r.live_candidate === true);
   const snap = best(real.length ? real : rows);
   return {
-    value: spreadOf(snap), name: snap.kalshi_title ?? snap.polymarket_title ?? "Matched contract",
+    value: spreadOf(snap), candidate: snap.live_candidate === true, name: snap.kalshi_title ?? snap.polymarket_title ?? "Matched contract",
     stale: isStale(snap), source: "quotes", age: snap.max_fetch_age_seconds ?? null,
     yes: toCents(snap.buy_yes_ask), no: toCents(snap.buy_no_ask), spreadKey: "snapshot",
     pairLine: `YES ${title(snap.buy_yes_exchange)} ${cents(snap.buy_yes_ask)} + NO ${title(snap.buy_no_exchange)} ${cents(snap.buy_no_ask)}`,

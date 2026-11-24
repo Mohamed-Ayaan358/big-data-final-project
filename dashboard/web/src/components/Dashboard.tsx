@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { RefreshCw } from "lucide-react";
 import { Bar, Ticker } from "./Bar";
 import { Chart } from "./Chart";
+import { PipelineControls } from "./PipelineControls";
 import { Pairs, spreadTone } from "./Pairs";
 import {
   type Board, type Comparison, agoSeconds, ago, cents, headline, isStale, leadOf, money, navigate, num, signed, spreadOf, title,
@@ -30,12 +31,14 @@ function Lead({ board }: { board: Board }) {
     const ageText = lead.age == null ? "unknown age" : `${agoSeconds(Math.max(0, lead.age))} old`;
     verdict = stale
       ? `Not trusted. Oldest leg is ${ageText}; the tracker sends only on a price change.`
-      : (value ?? 0) > 0 ? `Real. Both legs priced within ${agoSeconds(Math.max(5, lead.age ?? 0))}.`
+      : (value ?? 0) > 0 ? `Potential candidate. Both legs priced within ${agoSeconds(Math.max(5, lead.age ?? 0))}.`
         : `Nothing open. The closest pair costs ${cents(-(value ?? 0))} more than $1.`;
   } else if (lead) {
     verdict = stale
       ? "From the last quotes run. Not a live candidate (old or not flagged), so not trusted."
-      : `Real. Kalshi and Polymarket priced ${lead.age == null ? "recently" : `within ${agoSeconds(Math.max(1, lead.age))}`}, flagged by the pipeline.`;
+      : lead.candidate
+        ? "Potential candidate. Fresh prices passed the pipeline screening checks."
+        : "No trade passes the pipeline screening checks.";
   }
   const text = value == null ? "—" : signed(value);
   const tone = value == null ? "text-white/40" : spreadTone(value, stale);
@@ -86,7 +89,7 @@ const STAGES: { key: "events" | "matches" | "quotes" | "comparisons" | "live"; n
   { key: "events", name: "Events", hint: "Run prod/events.py", unit: "rows" },
   { key: "matches", name: "Markets", hint: "Run prod/markets.py", unit: "rows" },
   { key: "quotes", name: "Quotes", hint: "Run prod/quotes.py", unit: "rows" },
-  { key: "comparisons", name: "Opportunities", hint: "Run prod/quotes.py", unit: "directions" },
+  { key: "comparisons", name: "Opportunities", hint: "Run prod/quotes.py and prod/kafka.py", unit: "directions" },
   { key: "live", name: "Live feed", hint: "Start with --kafka-broker and --live-topic", unit: "candidates" },
 ];
 
@@ -166,7 +169,7 @@ function Contracts({ rows }: { rows: Comparison[] }) {
   const visible = all ? shown : shown.slice(0, 12);
   return (
     <section className="wrap mt-24 md:mt-36" aria-labelledby="h-contracts">
-      <Heading note="Quotes from the last pipeline run, one row per direction, best spread first.">Matched contracts</Heading>
+      <Heading note="Latest comparisons from Kafka backups, one row per direction, best spread first.">Matched contracts</Heading>
       <span id="h-contracts" className="sr-only">Matched contracts</span>
       <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4">
         <button type="button" className="pill-btn" aria-pressed={only} onClick={() => setOnly(!only)}>Candidates only</button>
@@ -197,7 +200,7 @@ function Contracts({ rows }: { rows: Comparison[] }) {
                   </div>
                   <div className="mt-1 truncate text-sm text-white/60">{r.polymarket_title ?? "—"}</div>
                   <div className="mt-2 text-[13px] text-white/65">
-                    YES {title(r.buy_yes_exchange)}, NO {title(r.buy_no_exchange)} · similarity {num(r.cosine_similarity, 3)} · {r.match_status ?? "—"}
+                    {stale ? "STALE" : r.live_candidate ? "YES — potential candidate" : "NO — checks not met"} · YES {title(r.buy_yes_exchange)}, NO {title(r.buy_no_exchange)} · similarity {num(r.cosine_similarity, 3)} · {r.match_status ?? "—"}
                   </div>
                   <TradeLinks row={r} />
                 </div>
@@ -293,6 +296,7 @@ function Events({ rows }: { rows: Board["events"] }) {
 
 export default function Dashboard() {
   const [auto, setAuto] = useState(true);
+  const [section, setSection] = useState("all");
   const board = useBoard(auto);
   const [selected, setSelected] = useState<string | null>(null);
   const liveRows = board.live?.rows ?? [];
@@ -328,7 +332,8 @@ export default function Dashboard() {
 
       <main>
         <h1 className="sr-only">Spreadboard live board</h1>
-        <Lead board={board} />
+        <PipelineControls section={section} onSection={setSection} />
+        <Lead board={{ ...board, comparisons: board.comparisons.filter((row) => section === "all" || row.section === section) }} />
         <Rail board={board} />
 
         <section className="wrap mt-24 md:mt-36" aria-labelledby="h-pairs">
@@ -345,7 +350,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        <Contracts rows={board.comparisons} />
+        <Contracts rows={board.comparisons.filter((row) => section === "all" || row.section === section)} />
 
         <section className="wrap mt-24 md:mt-36">
           <Heading note="Tracker prices for the chosen candidate. Move over the chart to read a moment.">History</Heading>

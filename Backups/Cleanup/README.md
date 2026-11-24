@@ -4,18 +4,18 @@ Run from the repository root with Python 3.11, compatible Java/Spark, and a
 running Kafka broker. Install the dependencies once:
 
 ```bash
-python3 -m pip install -r Cleanup/requirements.txt
+python3 -m pip install -r Backups/Cleanup/requirements.txt
 ```
 
 PySpark starts Spark inside Python; run these commands with `python3`, not
 `spark-submit`. Run the contract command first, then the quote command.
 Replace `localhost:9092` with your running broker address.
 
-Choose an existing event key from `contract_matching/discovery/sections.json`:
+Choose an existing event key from `Backups/initial code/contract_matching/discovery/sections.json`:
 
 ```bash
-python3 Cleanup/contracts.py --event-key YOUR_SHARED_EVENT_KEY --broker localhost:9092
-python3 Cleanup/quotes.py --broker localhost:9092
+python3 Backups/Cleanup/contracts.py --event-key YOUR_SHARED_EVENT_KEY --broker localhost:9092
+python3 Backups/Cleanup/quotes.py --broker localhost:9092
 ```
 
 ```text
@@ -23,12 +23,12 @@ Shared event
   -> contracts.py: fetch contracts + Spark embedding comparison
   -> Kafka topic: matched-contracts (best pairs scoring above 0.9)
   -> quotes.py: consume pairs -> fetch prices from both APIs
-       -> Spark comparisons -> Cleanup/data/latest-quotes/
+       -> Spark comparisons -> Backups/Cleanup/data/latest-quotes/
        -> Kafka topic: contract-quotes
-            -> kafka_quotes.py -> Cleanup/data/kafka-quotes.jsonl
+            -> kafka_quotes.py -> Backups/Cleanup/data/kafka-quotes.jsonl
 ```
 
-`contracts.py` also saves `Cleanup/data/quote_matches.parquet` as a backup.
+`contracts.py` also saves `Backups/Cleanup/data/quote_matches.parquet` as a backup.
 `quotes.py` gets its pairs from Kafka, not that file. Each invocation processes
 one event batch, including an empty selection, then exits. It waits up to 30
 seconds for a batch. Start it again to process the next batch.
@@ -49,7 +49,7 @@ to 900 KB. Partition configuration remains separate team work.
 Optional quote-history consumer:
 
 ```bash
-python3 Cleanup/kafka_quotes.py --broker localhost:9092
+python3 Backups/Cleanup/kafka_quotes.py --broker localhost:9092
 ```
 
 This appends JSON Lines and exits after 15 idle seconds. Kafka delivery waits for
@@ -72,14 +72,14 @@ Similarity above 0.9 is not settlement verification.
 To repeat using the same event and the local test broker port:
 
 ```bash
-python3 Cleanup/contracts.py --event-key us-president-2028-general --broker 127.0.0.1:19092
-python3 Cleanup/quotes.py --broker 127.0.0.1:19092
-python3 Cleanup/kafka_quotes.py --broker 127.0.0.1:19092
+python3 Backups/Cleanup/contracts.py --event-key us-president-2028-general --broker 127.0.0.1:19092
+python3 Backups/Cleanup/quotes.py --broker 127.0.0.1:19092
+python3 Backups/Cleanup/kafka_quotes.py --broker 127.0.0.1:19092
 ```
 
 Start your broker first. The original test used isolated topic names; these
 commands use the default topics shown in the diagram. Check terminal delivery
-acknowledgements, then `Cleanup/data/latest-quotes/quotes.parquet`,
-`Cleanup/data/latest-quotes/comparisons.parquet`, and
-`Cleanup/data/kafka-quotes.jsonl`. Parquet outputs are directories of part files.
+acknowledgements, then `Backups/Cleanup/data/latest-quotes/quotes.parquet`,
+`Backups/Cleanup/data/latest-quotes/comparisons.parquet`, and
+`Backups/Cleanup/data/kafka-quotes.jsonl`. Parquet outputs are directories of part files.
 Generated data and local terminal logs are excluded from Git.

@@ -166,7 +166,7 @@ const STAGES = [
   { n: 1, name: "Events", file: "prod/events.py", text: "Embeds every Kalshi and Polymarket event title and scores each pair by similarity. The top 10 move on.", unit: "event pairs", get: (b: Board) => b.summary?.sources.events },
   { n: 2, name: "Contracts", file: "prod/markets.py", text: "Pairs each Kalshi contract with its closest Polymarket contract. Keeps those above 0.8 with the same YES label.", unit: "contracts", get: (b: Board) => b.summary?.sources.matches },
   { n: 3, name: "Quotes", file: "prod/quotes.py", text: "Fetches both books. The NO ask is $1 minus the other side's YES bid. Snapshots older than 120 s are not trusted.", unit: "quotes", get: (b: Board) => b.summary?.sources.quotes },
-  { n: 4, name: "Live", file: "streaming/websockets", text: "A WebSocket tracker pushes price changes through Kafka. The board recomputes all three pairings on each one.", unit: "candidates", get: (b: Board) => b.summary?.live },
+  { n: 4, name: "Live", file: "Backups/streaming/websockets", text: "A WebSocket tracker pushes price changes through Kafka. The board recomputes all three pairings on each one.", unit: "candidates", get: (b: Board) => b.summary?.live },
 ];
 
 function Pipeline({ board }: { board: Board }) {

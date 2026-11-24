@@ -16,8 +16,13 @@ def json_value(value):
 def publish_quotes(broker, topic, quotes):
     from confluent_kafka import Producer
 
-    producer = Producer({"bootstrap.servers": broker, "enable.idempotence": True,
-                         "message.timeout.ms": 10000})
+    producer = Producer(
+        {
+            "bootstrap.servers": broker,
+            "enable.idempotence": True,
+            "message.timeout.ms": 10000,
+        }
+    )
     errors = []
 
     def delivered(error, message):
@@ -27,9 +32,12 @@ def publish_quotes(broker, topic, quotes):
     for quote in quotes:
         record = {**quote, "outcome": "YES", "schema_version": 1}
         key = f"{record['exchange']}:{record['contract_id']}:YES"
-        producer.produce(topic, key=key,
-                         value=json.dumps(record, default=json_value),
-                         on_delivery=delivered)
+        producer.produce(
+            topic,
+            key=key,
+            value=json.dumps(record, default=json_value),
+            on_delivery=delivered,
+        )
         producer.poll(0)
     pending = producer.flush(12)
     if pending or errors:
@@ -40,8 +48,14 @@ def publish_quotes(broker, topic, quotes):
 def consume_quotes(broker, topic, group, output, idle_seconds):
     from confluent_kafka import Consumer, KafkaException
 
-    consumer = Consumer({"bootstrap.servers": broker, "group.id": group,
-                         "auto.offset.reset": "earliest", "enable.auto.commit": False})
+    consumer = Consumer(
+        {
+            "bootstrap.servers": broker,
+            "group.id": group,
+            "auto.offset.reset": "earliest",
+            "enable.auto.commit": False,
+        }
+    )
     output.parent.mkdir(parents=True, exist_ok=True)
     count = 0
     deadline = time.monotonic() + idle_seconds
@@ -70,7 +84,11 @@ def main():
     parser.add_argument("--broker", default="localhost:9092")
     parser.add_argument("--topic", default="contract-quotes")
     parser.add_argument("--group", default="cleanup-quote-history")
-    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "data/kafka-quotes.jsonl")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path(__file__).resolve().parent / "data/kafka-quotes.jsonl",
+    )
     parser.add_argument("--idle-seconds", type=float, default=15)
     args = parser.parse_args()
     if args.idle_seconds <= 0:

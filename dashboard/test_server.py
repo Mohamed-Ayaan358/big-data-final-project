@@ -1,4 +1,4 @@
-"""Tests for the read-only dashboard server. Run from the repo root:
+"""Checks for the dashboard API, Parquet readers and optional WebSocket preview. Run from the repo root:
 python -m unittest dashboard/test_server.py -v
 """
 
@@ -21,8 +21,8 @@ from unittest import mock
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import server  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "prod"))
+import dashboard as server  # noqa: E402
 
 UTC = timezone.utc
 WEB_SRC = Path(__file__).resolve().parent / "web"

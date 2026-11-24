@@ -10,11 +10,11 @@ by reported volume. The sample is a reproducible Kafka replay once collected.
 
 ## Run
 
-Start Kafka and install the [Python Kafka client](../../streaming/kafka/requirements.txt).
+Start Kafka and install the [Python Kafka client](../../../streaming/kafka/requirements.txt).
 From the repository root, run the collector and copy the topic it prints.
 
 ```sh
-python3 contract_matching/discovery/publish_contract_listings.py --broker 127.0.0.1:9092
+python3 "Backups/initial code/contract_matching/discovery/publish_contract_listings.py" --broker 127.0.0.1:9092
 ```
 
 Use Spark 4.2.0 with Scala 2.13 and Java 21 for the ranking job. Install NumPy
@@ -24,7 +24,7 @@ in the Python environment Spark uses (`python3 -m pip install numpy`). Pass
 ```sh
 spark-submit --master 'local[2]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
-  contract_matching/discovery/rank_contract_pairs.py \
+  "Backups/initial code/contract_matching/discovery/rank_contract_pairs.py" \
   --topic YOUR_TOPIC --output contract-candidates.json
 ```
 
@@ -40,7 +40,7 @@ election year, and office before scoring pairs.
 With Kafka running and the same Python and Spark setup, run from the repo root.
 
 ```sh
-MIN_SIMILARITY=0.60 bash contract_matching/discovery/find_candidates.sh contract-candidates.json
+MIN_SIMILARITY=0.60 bash "Backups/initial code/contract_matching/discovery/find_candidates.sh" contract-candidates.json
 ```
 
 The threshold applies to the full-precision score before ranking. An empty
@@ -58,7 +58,7 @@ Kafka --> rank_contract_pairs.py --> Candidate pairs JSON
 
 The crawler refreshes `sections.json`. The publisher uses the saved event
 IDs to fetch contracts and sends them to Kafka through
-`streaming/kafka/kafka_contract_records.py`.
+`Backups/streaming/kafka/kafka_contract_records.py`.
 
 ## Compare contracts for one event
 
@@ -68,12 +68,12 @@ returned for those events. For an event outside the saved sections, supply both
 `--kalshi-event` and `--polymarket-event` directly.
 
 ```sh
-python3 contract_matching/discovery/publish_contract_listings.py \
+python3 "Backups/initial code/contract_matching/discovery/publish_contract_listings.py" \
   --event-key us-president-2028-general
 
 spark-submit --master 'local[2]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0 \
-  contract_matching/discovery/rank_contract_pairs.py \
+  "Backups/initial code/contract_matching/discovery/rank_contract_pairs.py" \
   --topic YOUR_TOPIC --same-outcome --top 1000 \
   --output presidential-event-candidates.json
 ```
@@ -96,7 +96,7 @@ For a comparison scoped to a shared event, select an entry in
 [sections.json](sections.json) using `--event-key`.
 
 ```sh
-python3 contract_matching/discovery/publish_contract_listings.py \
+python3 "Backups/initial code/contract_matching/discovery/publish_contract_listings.py" \
   --event-key nba-championship-2027
 ```
 
@@ -113,7 +113,7 @@ Run the crawler from the repo root. By default it searches Gamma for up to
 the source categories, tags, and IDs needed for later requests.
 
 ```sh
-python3 contract_matching/discovery/discover_events.py \
+python3 "Backups/initial code/contract_matching/discovery/discover_events.py" \
   --output sections-discovered.json --report event-candidates.json
 ```
 
@@ -126,7 +126,7 @@ scans. Contract settlement checks still follow event linking.
 With Kafka running, fetch contracts for a discovered entry by key.
 
 ```sh
-python3 contract_matching/discovery/publish_contract_listings.py \
+python3 "Backups/initial code/contract_matching/discovery/publish_contract_listings.py" \
   --sections-file sections-discovered.json --event-key kalshi:KXELONMARS-99
 ```
 
@@ -177,7 +177,7 @@ Kalshi page count. The Polymarket search API is optional in this mode.
 Set `--search-limit` to also run the Kalshi-to-Polymarket API search.
 
 ```sh
-python3 contract_matching/discovery/discover_events.py \
+python3 "Backups/initial code/contract_matching/discovery/discover_events.py" \
   --polymarket-first --max-pages 3 \
   --output sections-discovered.json --report polymarket-first-results.json
 ```
@@ -188,7 +188,7 @@ Pass a crawler report to fetch each distinct event once and compare its active
 binary contracts in Spark.
 
 ```sh
-spark-submit --master 'local[2]' contract_matching/discovery/compare_event_contracts.py \
+spark-submit --master 'local[2]' "Backups/initial code/contract_matching/discovery/compare_event_contracts.py" \
   event-candidates.json --contracts contracts.json --output contract-evidence.json
 ```
 
@@ -212,7 +212,7 @@ the events from the crawler report, and settlement status remains unverified.
 After fetching the contract snapshot, run:
 
 ```sh
-python3 contract_matching/discovery/link_events_by_outcomes.py event-candidates.json \
+python3 "Backups/initial code/contract_matching/discovery/link_events_by_outcomes.py" event-candidates.json \
   --contracts contracts.json --sections sections-discovered.json \
   --output sections-linked.json --report event-link-evidence.json
 ```

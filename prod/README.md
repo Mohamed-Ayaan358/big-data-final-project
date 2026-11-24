@@ -1,11 +1,19 @@
 # Prediction-market pipeline
 
 ```text
-Event APIs → events.py → Kafka → markets.py → Kafka → quotes.py
-                                                       ↓
-                                               Kafka → kafka.py
-                                                       ↓
-                                                Parquet → dashboard
+Event APIs → events.py
+               ↓
+     Kafka (helpers/kafka.py)
+               ↓
+           markets.py
+               ↓
+     Kafka (helpers/kafka.py)
+               ↓
+           quotes.py
+               ↓
+     Kafka (helpers/kafka.py)
+               ↓
+      kafka.py → Parquet → dashboard.py → React frontend
 ```
 
 ## Run
@@ -16,10 +24,12 @@ From the repository root:
 ```bash
 python3 -m pip install -r prod/requirements.txt
 unset SPARK_HOME
-python3 -m streamlit run prod/dashboard.py --server.address 127.0.0.1
+(cd dashboard/web && npm ci && npm run build)
+python3 prod/dashboard.py
 ```
 
-Choose **Sports**, **Politics** or **All**, then click **Start live updates**.
+Open **http://localhost:8050/app**, choose **Sports**, **Politics** or **All**,
+then click **Start live updates**.
 The section also filters saved results. **Stop live updates** stops the workers.
 Check **Run details** for progress or errors. The button does not start Kafka.
 
@@ -55,7 +65,7 @@ Use either the dashboard controls or manual commands, not both at once.
 ## Checks and limits
 
 ```bash
-python3 prod/tests/test_pipeline.py
+python3 -m unittest discover -s prod/tests -p 'test_*.py'
 ```
 
 A **YES** indicator is a candidate, not confirmed executable arbitrage.

@@ -14,12 +14,12 @@ docker compose run --rm pipeline python prod/markets.py
 docker compose run --rm pipeline python prod/quotes.py
 
 # live tracker (Polymarket only; Kalshi live needs a key, so pass "none")
-docker compose run -d --name tracker pipeline python streaming/websockets/market_tracker.py \
+docker compose run -d --name tracker pipeline python Backups/streaming/websockets/market_tracker.py \
   live-prices "slug-a,slug-b" "none,none" "A,B"
 
 # dashboard on the host, reading prod/data and the live topic
-python -m pip install -r dashboard/requirements.txt confluent-kafka
-python dashboard/server.py --kafka-broker localhost:9092 --live-topic live-prices --port 8060
+python -m pip install -r prod/requirements.txt
+python prod/dashboard.py --kafka-broker localhost:9092 --live-topic live-prices --port 8060
 ```
 
 Stop: `docker rm -f tracker; docker compose down` (add `-v` to also drop the model/connector caches).

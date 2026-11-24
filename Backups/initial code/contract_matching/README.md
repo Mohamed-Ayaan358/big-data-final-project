@@ -9,7 +9,7 @@ Supply a JSON file with reviewed real pairs. Each pair needs `match_id`,
 pairs marked `verified`.
 
 ```sh
-python3 contract_matching/export_mapping.py /path/to/reviewed-pairs.json > mapping.json
+python3 "Backups/initial code/contract_matching/export_mapping.py" /path/to/reviewed-pairs.json > mapping.json
 ```
 
 Each verified pair produces two rows with the same match ID. Spark can join

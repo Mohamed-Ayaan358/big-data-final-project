@@ -20,6 +20,7 @@ class PipelineJob:
     def __init__(self):
         self.process = None
         self.stopped = False
+        self.section = None
         self.lock = threading.Lock()
         self.log_path = DATA_DIR / "pipeline.log"
 
@@ -34,6 +35,7 @@ class PipelineJob:
             if self.running:
                 return
             self.stopped = False
+            self.section = section
             DATA_DIR.mkdir(parents=True, exist_ok=True)
             with self.log_path.open("w") as log:
                 log.write(f"Starting {section} pipeline...\n")
@@ -55,6 +57,28 @@ class PipelineJob:
                 except subprocess.TimeoutExpired:
                     os.killpg(self.process.pid, signal.SIGKILL)
                     self.process.wait()
+
+    def status(self):
+        """The web dashboard uses the same worker and log as a terminal run."""
+        with self.lock:
+            running = self.running
+            code = self.process.poll() if self.process is not None else None
+            if running:
+                state = "running"
+            elif self.stopped:
+                state = "stopped"
+            elif code:
+                state = "failed"
+            else:
+                state = "idle"
+            return {
+                "enabled": True,
+                "running": running,
+                "state": state,
+                "section": self.section,
+                "exit_code": code,
+                "log": self.recent_log(),
+            }
 
     def recent_log(self):
         if not self.log_path.exists():
