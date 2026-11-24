@@ -7,10 +7,12 @@ import http.client
 import json
 import socket
 import sys
+import os
 import tempfile
 import threading
 import time
 import types
+import uuid
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,47 +29,60 @@ WEB_SRC = Path(__file__).resolve().parent / "web"
 REPO = Path(__file__).resolve().parents[1]
 
 
-def write_dataset(path, table):
-    """Spark writes a directory of part files plus _SUCCESS; the server must read that shape."""
+def write_dataset(data_dir, stage, table, name=None, age=0, success=True):
+    """Write one Spark-style output dir <stage>/<uuid hex>/ with a part file and _SUCCESS; age is seconds old."""
+    path = Path(data_dir) / stage / (name or uuid.uuid4().hex)
     path.mkdir(parents=True)
-    (path / "_SUCCESS").write_text("")
     pq.write_table(table, path / "part-00000.parquet")
+    if success:
+        (path / "_SUCCESS").write_text("")
+    stamp = time.time() - age
+    os.utime(path, (stamp, stamp))
+    return path
+
+
+def comparison_table(**overrides):
+    row = {"match_id": ["m1", "m1"], "section": ["sports", "sports"],
+           "kalshi_trade_url": ["https://kalshi.com/markets/kx", "http://kalshi.com/x"],
+           "polymarket_trade_url": ["https://polymarket.com/event/okc", "https://evil.com/x"],
+           "kalshi_title": ["NBA OKC", "NBA OKC"], "kalshi_yes_label": ["OKC", "OKC"],
+           "polymarket_title": ["OKC wins", "OKC wins"], "polymarket_yes_label": ["OKC", "OKC"],
+           "cosine_similarity": [0.95, 0.95], "match_status": ["needs_review", "needs_review"],
+           "buy_yes_exchange": ["kalshi", "polymarket"], "buy_no_exchange": ["polymarket", "kalshi"],
+           "buy_yes_ask": [0.15, 0.16], "buy_no_ask": [0.84, float("nan")], "total_cost": [0.99, None],
+           "gross_spread": [0.01, None], "spread_after_buffer": [0.01, None], "top_size": [5.0, None],
+           "gross_profit_at_top_size": [0.05, None], "recent_snapshot": [True, False],
+           "max_fetch_age_seconds": [3.0, 3.0], "fetch_gap_seconds": [1.0, 1.0],
+           "is_candidate": [True, False], "quote_error": [None, None]}
+    row.update(overrides)
+    return pa.table(row)
 
 
 def write_fixture(data_dir):
-    latest = data_dir / "latest-quotes"
-    latest.mkdir(parents=True)
-    write_dataset(data_dir / "matched_events.parquet", pa.table({
+    write_dataset(data_dir, "events/published", pa.table({
         "kalshi_event_id": ["KXNBA-27", "KXPRES-28"], "kalshi_title": ["2027 NBA", "2028 president"],
         "polymarket_event_id": ["nba-2027", "pres-2028"], "polymarket_title": ["NBA 2027", "President 2028"],
         "cosine_similarity": [0.93, 0.61], "review_status": ["needs_review", "needs_review"],
         "embedding": [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]],  # Must never reach the API.
     }))
-    write_dataset(data_dir / "matched_markets.parquet", pa.table({
-        "match_id": ["m1", "m2"], "kalshi_title": ["NBA OKC", "NBA BOS"],
-        "polymarket_title": ["OKC wins", "BOS wins"], "kalshi_yes_label": ["OKC", "BOS"],
-        "polymarket_yes_label": ["OKC", "BOS"], "kalshi_contract_id": ["KX-1", "KX-2"],
-        "polymarket_contract_id": ["0xabc", "0xdef"], "cosine_similarity": [0.95, 0.91],
-        "status": ["needs_review", "needs_review"],
-    }))
+    # Matches: one dir per event; m1 appears in both dirs (the newer wins), m2 only in the older.
+    def matches(ids, title):
+        n = len(ids)
+        return pa.table({"match_id": ids, "kalshi_title": [title] * n, "polymarket_title": ["OKC wins"] * n,
+                         "kalshi_yes_label": ["OKC"] * n, "polymarket_yes_label": ["OKC"] * n,
+                         "kalshi_contract_id": ["KX-1"] * n, "polymarket_contract_id": ["0xabc"] * n,
+                         "cosine_similarity": [0.95] * n, "status": ["needs_review"] * n})
+    write_dataset(data_dir, "markets/published", matches(["m1", "m2"], "old"), age=60)
+    write_dataset(data_dir, "markets/published", matches(["m1"], "new"), age=10)
     fetched = [datetime(2026, 11, 23, 10, 0, tzinfo=UTC), datetime(2026, 11, 23, 10, 1, tzinfo=UTC)]
-    pq.write_table(pa.table({
+    write_dataset(data_dir, "quotes/snapshots", pa.table({
         "exchange": ["kalshi", "polymarket"], "contract_id": ["KX-1", "0xabc"],
         "bid": [0.14, float("nan")], "ask": [0.15, 0.16], "bid_size": [10.0, None], "ask_size": [20.0, 5.0],
         "exchange_timestamp": pa.array([None, None], pa.timestamp("ns", tz="UTC")),
         "error": [None, "HTTPError: 500"],
         "fetched_at": pa.array(fetched, pa.timestamp("us", tz="UTC")),
-    }), latest / "quotes.parquet")
-    pq.write_table(pa.table({
-        "match_id": ["m1", "m1"], "kalshi_title": ["NBA OKC", "NBA OKC"], "kalshi_yes_label": ["OKC", "OKC"],
-        "polymarket_title": ["OKC wins", "OKC wins"], "polymarket_yes_label": ["OKC", "OKC"],
-        "cosine_similarity": [0.95, 0.95], "match_status": ["needs_review", "needs_review"],
-        "buy_yes_exchange": ["kalshi", "polymarket"], "buy_no_exchange": ["polymarket", "kalshi"],
-        "buy_yes_ask": [0.15, 0.16], "buy_no_ask": [0.84, float("nan")], "total_cost": [0.99, None],
-        "gross_spread": [0.01, None], "spread_after_buffer": [0.01, None], "top_size": [5.0, None],
-        "gross_profit_at_top_size": [0.05, None], "recent_snapshot": [True, False],
-        "is_candidate": [True, False], "quote_error": [None, None],
-    }), latest / "comparisons.parquet")
+    }))
+    write_dataset(data_dir, "quotes/comparisons", comparison_table())
 
 
 @contextlib.contextmanager
@@ -304,8 +319,11 @@ class DashboardTest(unittest.TestCase):
         status, body = self.get_json("/api/matches")
         self.assertEqual(status, 200)
         self.assertEqual(body["total"], 2)
-        self.assertEqual(body["rows"][0]["match_id"], "m1")
-        self.assertIn("cosine_similarity", body["rows"][0])
+        rows = {row["match_id"]: row for row in body["rows"]}
+        self.assertEqual(set(rows), {"m1", "m2"})
+        self.assertEqual(rows["m1"]["kalshi_title"], "new")  # Newest dir wins the overlap.
+        self.assertEqual(rows["m2"]["kalshi_title"], "old")
+        self.assertIn("cosine_similarity", rows["m1"])
 
     def test_quotes_nan_to_null_and_timestamps_iso(self):
         status, body = self.get_json("/api/quotes")
@@ -320,7 +338,11 @@ class DashboardTest(unittest.TestCase):
     def test_comparisons_rows(self):
         _, body = self.get_json("/api/comparisons")
         self.assertEqual(body["rows"][0]["is_candidate"], True)
+        self.assertEqual(body["rows"][0]["live_candidate"], True)
+        self.assertEqual(body["rows"][0]["section"], "sports")
         self.assertIsNone(body["rows"][1]["buy_no_ask"])
+        self.assertFalse(body["rows"][1]["live_candidate"])
+        self.assertTrue(body["checked_at"].endswith("+00:00"))
 
     def test_live_disabled_reports_unavailable(self):
         status, body = self.get_json("/api/live")
@@ -355,8 +377,10 @@ class MissingAndBrokenDataTest(unittest.TestCase):
     def test_corrupt_file_reports_error_without_details(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "latest-quotes").mkdir(parents=True)
-            (root / "latest-quotes" / "quotes.parquet").write_bytes(b"not parquet")
+            bad = root / "quotes" / "snapshots" / uuid.uuid4().hex
+            bad.mkdir(parents=True)
+            (bad / "_SUCCESS").write_text("")
+            (bad / "part-0.parquet").write_bytes(b"not parquet")
             with running(root) as srv:
                 conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
                 conn.request("GET", "/api/quotes", headers={"Host": f"127.0.0.1:{srv.server_port}"})
@@ -375,9 +399,7 @@ class MissingAndBrokenDataTest(unittest.TestCase):
     def test_embedding_only_file_drops_nested_columns(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "latest-quotes").mkdir(parents=True)
-            pq.write_table(pa.table({"n": [1], "embedding": [[0.5, 0.25]], "meta": [{"a": 1}]}),
-                           root / "matched_events.parquet")
+            write_dataset(root, "events/published", pa.table({"n": [1], "embedding": [[0.5, 0.25]], "meta": [{"a": 1}]}))
             with running(root) as srv:
                 conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
                 conn.request("GET", "/api/events", headers={"Host": f"localhost:{srv.server_port}"})
@@ -388,10 +410,8 @@ class MissingAndBrokenDataTest(unittest.TestCase):
     def test_row_cap_keeps_best_spreads(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "latest-quotes").mkdir(parents=True)
             spreads = [0.01, 0.09, None, 0.05, 0.02, 0.07]
-            pq.write_table(pa.table({"spread_after_buffer": spreads, "n": list(range(len(spreads)))}),
-                           root / "latest-quotes" / "comparisons.parquet")
+            write_dataset(root, "quotes/comparisons", pa.table({"spread_after_buffer": spreads, "n": list(range(len(spreads)))}))
             with running(root) as srv, mock.patch.object(server, "ROW_CAP", 3):
                 conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
                 conn.request("GET", "/api/comparisons", headers={"Host": f"localhost:{srv.server_port}"})
@@ -403,10 +423,8 @@ class MissingAndBrokenDataTest(unittest.TestCase):
     def test_row_cap_at_10000(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "latest-quotes").mkdir(parents=True)
             count = 10001
-            pq.write_table(pa.table({"is_candidate": [True] * count, "n": list(range(count))}),
-                           root / "latest-quotes" / "comparisons.parquet")
+            write_dataset(root, "quotes/comparisons", pa.table({"is_candidate": [True] * count, "n": list(range(count))}))
             with running(root) as srv:
                 conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
                 conn.request("GET", "/api/comparisons", headers={"Host": f"localhost:{srv.server_port}"})
@@ -414,6 +432,94 @@ class MissingAndBrokenDataTest(unittest.TestCase):
                 conn.close()
                 self.assertEqual(body["total"], 10001)
                 self.assertEqual(len(body["rows"]), 10000)
+
+
+class SourceResolutionTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def comparisons(self, **kwargs):
+        return server.snapshot("comparisons", self.root, 100, **kwargs)
+
+    def test_newest_complete_dir_wins_and_incomplete_is_ignored(self):
+        write_dataset(self.root, "quotes/comparisons", comparison_table(match_id=["old", "old"]), age=60)
+        write_dataset(self.root, "quotes/comparisons", comparison_table(match_id=["new", "new"]), age=10)
+        write_dataset(self.root, "quotes/comparisons", comparison_table(match_id=["half", "half"]), age=1, success=False)
+        self.assertEqual({r["match_id"] for r in self.comparisons()["rows"]}, {"new"})
+
+    def test_non_hex_name_and_symlink_are_ignored(self):
+        write_dataset(self.root, "quotes/comparisons", comparison_table(match_id=["real", "real"]), age=60)
+        write_dataset(self.root, "quotes/comparisons", comparison_table(match_id=["odd", "odd"]), name="not-a-uuid")
+        write_dataset(self.root, "quotes/comparisons", comparison_table(match_id=["upper", "upper"]), name="A" * 32)
+        outside = write_dataset(self.root / "elsewhere", "x", comparison_table(match_id=["out", "out"]))
+        link = self.root / "quotes" / "comparisons" / ("b" * 32)
+        try:
+            link.symlink_to(outside, target_is_directory=True)
+        except OSError:
+            self.skipTest("symlinks not permitted here")
+        self.assertEqual({r["match_id"] for r in self.comparisons()["rows"]}, {"real"})
+
+    def test_matches_dedupe_across_dirs_keeping_newest(self):
+        def table(ids, label):
+            return pa.table({"match_id": ids, "kalshi_title": [label] * len(ids)})
+        write_dataset(self.root, "markets/published", table(["a", "b"], "old"), age=50)
+        write_dataset(self.root, "markets/published", table(["b", "c"], "new"), age=5)
+        write_dataset(self.root, "markets/published", table(["z"], "half"), age=1, success=False)
+        result = server.snapshot("matches", self.root, 100)
+        self.assertEqual({r["match_id"]: r["kalshi_title"] for r in result["rows"]},
+                         {"a": "old", "b": "new", "c": "new"})
+        self.assertEqual(result["total"], 3)
+
+    def test_missing_or_empty_stage_is_no_data(self):
+        (self.root / "quotes" / "comparisons").mkdir(parents=True)
+        for name in ("events", "matches", "quotes", "comparisons"):
+            result = server.snapshot(name, self.root, 100)
+            self.assertFalse(result["available"], name)
+            self.assertFalse(result["error"], name)
+            self.assertEqual(result["rows"], [], name)
+
+    def test_modified_at_is_chosen_dir_mtime(self):
+        path = write_dataset(self.root, "quotes/comparisons", comparison_table(), age=30)
+        self.assertEqual(self.comparisons()["modified_at"], server.iso(path.stat().st_mtime))
+
+    def test_live_candidate_depends_on_dir_age_and_fetch_age(self):
+        # is_candidate [True, False]; max_fetch_age 3 s. Fresh dir: first row is live.
+        write_dataset(self.root, "quotes/comparisons", comparison_table(), age=10)
+        self.assertEqual([r["live_candidate"] for r in self.comparisons()["rows"]], [True, False])
+        self.assertEqual(self.comparisons()["candidates"], 1)
+        # Dir is 10 s old now: 100 s later 110 + 3 <= 120 (live); 108 s later 118 + 3 > 120 (not live).
+        edge = self.comparisons(now=time.time() + 100)
+        self.assertEqual(edge["candidates"], 1)
+        late = self.comparisons(now=time.time() + 108)
+        self.assertEqual([r["live_candidate"] for r in late["rows"]], [False, False])
+        self.assertEqual(late["candidates"], 0)
+
+    def test_old_fetch_age_is_not_live(self):
+        write_dataset(self.root, "quotes/comparisons", comparison_table(max_fetch_age_seconds=[200.0, None]), age=1)
+        rows = self.comparisons()["rows"]
+        self.assertEqual([r["live_candidate"] for r in rows], [False, False])
+        self.assertEqual([r["fresh"] for r in rows], [False, False])  # old data is stale even with no spread
+
+    def test_trade_url_filter(self):
+        good = ["https://kalshi.com/markets/x", "https://www.kalshi.com/m", "https://polymarket.com/event/a",
+                "https://sub.polymarket.com/e"]
+        bad = ["http://kalshi.com/x", "javascript:alert(1)", "https://evil.com/kalshi.com", "https://kalshi.com.evil.com/x",
+               "https://user@kalshi.com/x", "https://user:pw@kalshi.com/x", "https://kalshi.com:8443/x",
+               "https://notkalshi.com/x", "//kalshi.com/x", "https://kalshi.com/x y", "https://kalshi.com\\@evil.com/",
+               "", None, 5]
+        for url in good:
+            self.assertEqual(server.safe_url(url), url, url)
+        for url in bad:
+            self.assertIsNone(server.safe_url(url), url)
+        write_dataset(self.root, "quotes/comparisons", comparison_table())
+        rows = self.comparisons()["rows"]
+        self.assertEqual(rows[0]["kalshi_trade_url"], "https://kalshi.com/markets/kx")
+        self.assertIsNone(rows[1]["kalshi_trade_url"])  # http
+        self.assertIsNone(rows[1]["polymarket_trade_url"])  # evil.com
 
 
 class LiveFeedTest(unittest.TestCase):

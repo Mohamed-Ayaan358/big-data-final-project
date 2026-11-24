@@ -5,7 +5,7 @@ import { Bar, Ticker } from "./Bar";
 import { Chart } from "./Chart";
 import { Pairs, spreadTone } from "./Pairs";
 import {
-  type Board, type Comparison, agoSeconds, ago, cents, headline, leadOf, money, navigate, num, signed, title,
+  type Board, type Comparison, agoSeconds, ago, cents, headline, isStale, leadOf, money, navigate, num, signed, spreadOf, title,
   toCents, useBoard, useHistory,
 } from "../lib";
 
@@ -33,14 +33,16 @@ function Lead({ board }: { board: Board }) {
       : (value ?? 0) > 0 ? `Real. Both legs priced within ${agoSeconds(Math.max(5, lead.age ?? 0))}.`
         : `Nothing open. The closest pair costs ${cents(-(value ?? 0))} more than $1.`;
   } else if (lead) {
-    verdict = "Live feed is off. This is the last quotes snapshot, " + (stale ? "older than 120 s, so not trusted." : "still within 120 s.");
+    verdict = stale
+      ? "From the last quotes run. Not a live candidate (old or not flagged), so not trusted."
+      : `Real. Kalshi and Polymarket priced ${lead.age == null ? "recently" : `within ${agoSeconds(Math.max(1, lead.age))}`}, flagged by the pipeline.`;
   }
   const text = value == null ? "—" : signed(value);
   const tone = value == null ? "text-white/40" : spreadTone(value, stale);
 
   return (
     <section aria-label="Best spread right now" className="wrap pt-8 md:pt-14">
-      <p className="label">{lead?.source === "live" ? (stale || (value ?? 0) <= 0 ? "Closest pair to $1 on the live feed" : "Best spread on the live feed") : lead ? (stale || (value ?? 0) <= 0 ? "Closest pair to $1 in the last quotes run" : "Best spread in the last quotes run") : "Best spread right now"}</p>
+      <p className="label">{lead?.source === "live" ? (stale || (value ?? 0) <= 0 ? "Closest pair to $1 on the live feed" : "Best spread on the live feed") : lead ? (stale || (value ?? 0) <= 0 ? "Closest pair to $1 in the last quotes run" : "Best cross-exchange spread right now") : "Best spread right now"}</p>
       <div className="mt-2 flex flex-col gap-x-14 gap-y-6 lg:flex-row lg:items-end lg:justify-between">
         <Ticker value={text} className={`font-heading italic leading-[0.78] tracking-tight text-[clamp(112px,23vw,320px)] ${tone}`} />
         <div className="max-w-[460px] pb-2 lg:pb-5">
@@ -98,7 +100,7 @@ function Rail({ board }: { board: Board }) {
           const ok = !!info && info.available && !info.error;
           const note = !info ? "" : info.error ? "Could not read; see server log" : !info.available ? hint
             : key === "live" && s!.live.state === "connecting" ? "Connecting" : key === "comparisons" ? `${s!.candidates} candidate${s!.candidates === 1 ? "" : "s"}, ${ago(info.modified_at)} ago`
-            : `${ago(info.modified_at)} ago`;
+            : info.modified_at ? `${ago(info.modified_at)} ago` : "waiting for first message";
           return (
             <li key={key} className={key === "live" ? "col-span-2 md:col-span-1" : ""}>
               <div className="relative border-t border-white/15 pt-4">
@@ -135,6 +137,19 @@ function Empty({ children }: { children: string }) {
   return <p className="rule-t py-10 text-white/65">{children}</p>;
 }
 
+/** Server-vetted https links to the market pages. No orders; pick the outcome on the exchange. */
+function TradeLinks({ row }: { row: Comparison }) {
+  const links = [["Kalshi", row.kalshi_trade_url], ["Polymarket", row.polymarket_trade_url]].filter(([, url]) => url);
+  if (!links.length) return null;
+  return (
+    <div className="mt-2 flex gap-4 text-[13px]">
+      {links.map(([name, url]) => (
+        <a key={name} href={url!} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:decoration-white">Open on {name}</a>
+      ))}
+    </div>
+  );
+}
+
 function Contracts({ rows }: { rows: Comparison[] }) {
   const [only, setOnly] = useState(false);
   const [minSim, setMinSim] = useState("");
@@ -142,9 +157,9 @@ function Contracts({ rows }: { rows: Comparison[] }) {
   const [all, setAll] = useState(false);
   const min = parseFloat(minSim);
   const q = query.trim().toLowerCase();
-  const score = (r: Comparison) => (r.spread_after_buffer == null ? -Infinity : r.spread_after_buffer);
+  const score = (r: Comparison) => spreadOf(r) ?? -Infinity;
   const shown = rows
-    .filter((r) => !only || r.is_candidate)
+    .filter((r) => !only || r.live_candidate === true)
     .filter((r) => Number.isNaN(min) || (r.cosine_similarity != null && r.cosine_similarity >= min))
     .filter((r) => !q || [r.kalshi_title, r.kalshi_yes_label, r.polymarket_title, r.polymarket_yes_label].filter(Boolean).join(" ").toLowerCase().includes(q))
     .sort((a, b) => (score(a) === score(b) ? 0 : score(a) < score(b) ? 1 : -1));
@@ -170,18 +185,21 @@ function Contracts({ rows }: { rows: Comparison[] }) {
       ) : (
         <ul>
           {visible.map((r, i) => {
-            const stale = r.recent_snapshot !== true;
+            const stale = isStale(r);
+            const spread = spreadOf(r);
             return (
               <li key={`${r.match_id}-${r.buy_yes_exchange}`} className="rule-b grid gap-x-8 gap-y-4 py-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(110px,1fr)] md:items-center">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-[17px] font-medium leading-6">
-                    {r.is_candidate && <span className="h-2 w-2 shrink-0 rounded-full bg-gap" style={{ boxShadow: "0 0 8px #3DE6A1" }} aria-label="Candidate" />}
+                    {r.live_candidate === true && <span className="h-2 w-2 shrink-0 rounded-full bg-gap" style={{ boxShadow: "0 0 8px #3DE6A1" }} aria-label="Live candidate" />}
                     <span className="truncate">{r.kalshi_title ?? "—"}</span>
+                    {r.section && <span className="shrink-0 text-[12px] font-normal uppercase tracking-wide text-white/50">{r.section}</span>}
                   </div>
                   <div className="mt-1 truncate text-sm text-white/60">{r.polymarket_title ?? "—"}</div>
                   <div className="mt-2 text-[13px] text-white/65">
                     YES {title(r.buy_yes_exchange)}, NO {title(r.buy_no_exchange)} · similarity {num(r.cosine_similarity, 3)} · {r.match_status ?? "—"}
                   </div>
+                  <TradeLinks row={r} />
                 </div>
                 <div>
                   <Bar yes={toCents(r.buy_yes_ask)} no={toCents(r.buy_no_ask)} stale={stale} height={20} delay={Math.min(i, 8) * 0.05} label={`${r.kalshi_title}: YES ${cents(r.buy_yes_ask)} plus NO ${cents(r.buy_no_ask)}, ${stale ? "stale snapshot" : "fresh snapshot"}`} />
@@ -191,7 +209,7 @@ function Contracts({ rows }: { rows: Comparison[] }) {
                   </div>
                 </div>
                 <div className="md:text-right">
-                  <div className={`font-heading text-[34px] italic leading-none ${spreadTone(r.gross_spread, stale)}`}>{signed(r.gross_spread)}</div>
+                  <div className={`font-heading text-[34px] italic leading-none ${spreadTone(spread, stale)}`}>{signed(spread)}</div>
                   <div className="mt-1.5 text-[13px] text-white/65">
                     {r.top_size == null ? "no size" : `${num(r.top_size, 2)} at top, ${money(r.gross_profit_at_top_size)}`}
                   </div>

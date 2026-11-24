@@ -4,6 +4,8 @@ import argparse
 import json
 import logging
 import math
+import os
+import re
 import socket
 import threading
 import time
@@ -49,6 +51,12 @@ CONTENT_TYPES = {
 PAGE_PATHS = {"/", "/app"}  # Both serve the single-page app's index.html.
 BUILD_HINT = (b"The web UI is not built. Run: cd dashboard/web && npm ci && npm run build\n"
               b"then reload. The /api endpoints work without it.\n")
+STAGE_DIRS = {"events": "events/published", "matches": "markets/published",
+              "quotes": "quotes/snapshots", "comparisons": "quotes/comparisons"}
+HEX_NAME = re.compile(r"^[0-9a-f]{32}$")
+MAX_MATCH_DIRS = 200  # Matches come one dir per event per run; scan only the newest so old installs stay cheap.
+FRESH_SECONDS = 120  # Same rule as prod/dashboard.py: dir age plus max fetch age.
+LINK_DOMAINS = ("kalshi.com", "polymarket.com")
 API_SOURCES = {"/api/events": "events", "/api/matches": "matches",
                "/api/quotes": "quotes", "/api/comparisons": "comparisons"}
 NO_DATA = {"available": False, "modified_at": None, "total": 0, "rows": [], "candidates": 0, "error": False}
@@ -72,14 +80,44 @@ class BadRequest(Exception):
     pass
 
 
-def source_paths(data_dir):
-    latest = data_dir / "latest-quotes"
-    return {
-        "events": data_dir / "matched_events.parquet",
-        "matches": data_dir / "matched_markets.parquet",
-        "quotes": latest / "quotes.parquet",
-        "comparisons": latest / "comparisons.parquet",
-    }
+def stage_dirs(data_dir, name):
+    """Complete uuid output dirs of one stage, newest first, as (mtime, path). Lists one level only."""
+    root = data_dir / STAGE_DIRS[name]
+    try:
+        entries = list(os.scandir(root))
+        base = data_dir.resolve()
+    except OSError:
+        return []
+    found = []
+    for entry in entries:
+        try:
+            # Spark writes _SUCCESS last, so its presence means the dir is fully written.
+            if (not HEX_NAME.match(entry.name) or entry.is_symlink() or not entry.is_dir(follow_symlinks=False)
+                    or not os.path.isfile(os.path.join(entry.path, "_SUCCESS"))):
+                continue
+            path = Path(entry.path)
+            if base not in path.resolve().parents:
+                continue
+            found.append((entry.stat().st_mtime, path))
+        except OSError:
+            continue
+    found.sort(key=lambda item: (item[0], item[1].name), reverse=True)
+    return found
+
+
+def safe_url(value):
+    """Untrusted trade link -> the same string when it is https on kalshi.com / polymarket.com, else None."""
+    if not isinstance(value, str) or len(value) > 2048 or any(c.isspace() or c == "\\" or ord(c) < 32 for c in value):
+        return None
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return None
+    host = parts.netloc.lower()
+    if "@" in host or ":" in host:  # no userinfo, no port
+        return None
+    ok = parts.scheme == "https" and any(host == d or host.endswith("." + d) for d in LINK_DOMAINS)
+    return value if ok else None
 
 
 def clean(value):
@@ -106,14 +144,11 @@ def json_reply(status, payload):
     return status, JSON_TYPE, body
 
 
-def modified_at(path):
-    stamps = [path.stat().st_mtime]
-    if path.is_dir():
-        stamps += [child.stat().st_mtime for child in path.iterdir()]
-    return datetime.fromtimestamp(max(stamps), timezone.utc).isoformat()
+def iso(stamp):
+    return datetime.fromtimestamp(stamp, timezone.utc).isoformat()
 
 
-def read_parquet(path, limit):
+def load_table(path):
     # Choose scalar columns from the schema first, so nested columns (such as embeddings) are never loaded.
     schema = pa_dataset.dataset(path, format="parquet").schema
     columns = [field.name for field in schema if not pa.types.is_nested(field.type)]
@@ -121,45 +156,64 @@ def read_parquet(path, limit):
     # Nanosecond values come back as pandas Timestamps; microseconds are plain datetimes.
     fields = [pa.field(f.name, pa.timestamp("us", f.type.tz)) if pa.types.is_timestamp(f.type) else f
               for f in table.schema]
-    table = table.cast(pa.schema(fields), safe=False)
+    return table.cast(pa.schema(fields), safe=False)
+
+
+def read_parquet(paths, limit, age=None, dedupe=None):
+    """Rows of the dirs in `paths` (newest first). `dedupe` keeps the first row per value of that column."""
+    tables = [load_table(path) for path in paths]
+    table = pa.concat_tables(tables, promote_options="permissive") if len(tables) > 1 else tables[0]
+    if dedupe in table.column_names:
+        seen, keep = set(), []
+        for index, value in enumerate(table[dedupe].to_pylist()):
+            if value not in seen:
+                seen.add(value)
+                keep.append(index)
+        table = table.take(keep)
+    candidates = 0
+    if age is not None and "is_candidate" in table.column_names:
+        ages = (table["max_fetch_age_seconds"].to_pylist() if "max_fetch_age_seconds" in table.column_names
+                else [None] * table.num_rows)
+        recent = (table["recent_snapshot"].to_pylist() if "recent_snapshot" in table.column_names
+                  else [True] * table.num_rows)
+        fresh = [r is not False and a is not None and age + a <= FRESH_SECONDS for r, a in zip(recent, ages)]
+        live = [c is True and f for c, f in zip(table["is_candidate"].to_pylist(), fresh)]
+        table = table.append_column("fresh", pa.array(fresh, pa.bool_()))
+        table = table.append_column("live_candidate", pa.array(live, pa.bool_()))
+        candidates = live.count(True)
     if "spread_after_buffer" in table.column_names:
         # Best spreads first, nulls last, so the row cap keeps the most useful rows.
-        spread = table["spread_after_buffer"]
-        table = table.take(pc.array_sort_indices(spread, order="descending"))
-    candidates = table["is_candidate"].to_pylist().count(True) if "is_candidate" in table.column_names else 0
+        table = table.take(pc.array_sort_indices(table["spread_after_buffer"], order="descending"))
     return table.num_rows, table.slice(0, limit).to_pylist(), candidates
 
 
-def snapshot(name, paths, limit):
+def snapshot(name, data_dir, limit, now=None):
     """One source as {available, modified_at, total, rows, candidates, error}; never raises."""
-    path = paths[name]
-    if not path.exists():
-        return dict(NO_DATA)
+    now = time.time() if now is None else now
+    result = dict(NO_DATA)
     try:
-        total, rows, candidates = read_parquet(path, limit)
-        return {"available": True, "modified_at": modified_at(path), "total": total,
-                "rows": rows, "candidates": candidates, "error": False}
+        dirs = stage_dirs(data_dir, name)
+        if name == "matches":
+            dirs = dirs[:MAX_MATCH_DIRS]
+        else:
+            dirs = dirs[:1]
+        if dirs:
+            mtime = dirs[0][0]
+            total, rows, candidates = read_parquet([path for _, path in dirs], limit, age=max(0, now - mtime),
+                                                   dedupe="match_id" if name == "matches" else None)
+            if name == "comparisons":
+                for row in rows:
+                    for key in ("kalshi_trade_url", "polymarket_trade_url"):
+                        if key in row:
+                            row[key] = safe_url(row[key])
+            result = {"available": True, "modified_at": iso(mtime), "total": total,
+                      "rows": rows, "candidates": candidates, "error": False}
     except Exception:
         log.exception("could not read %s source", name)
-        return {**NO_DATA, "error": True}
-
-
-def count_source(name, path):
-    """Cheap row count for /api/summary: parquet metadata only, no full parse."""
-    if not path.exists():
-        return dict(NO_DATA)
-    try:
-        dataset = pa_dataset.dataset(path, format="parquet")
-        total = dataset.count_rows()
-        candidates = 0
-        if "is_candidate" in dataset.schema.names:
-            column = dataset.to_table(columns=["is_candidate"]).column("is_candidate")
-            candidates = column.to_pylist().count(True)
-        return {"available": True, "modified_at": modified_at(path), "total": total,
-                "rows": [], "candidates": candidates, "error": False}
-    except Exception:
-        log.exception("could not count %s source", name)
-        return {**NO_DATA, "error": True}
+        result = {**NO_DATA, "error": True}
+    if name == "comparisons":
+        result["checked_at"] = iso(now)
+    return result
 
 
 # Live feed: validation, spreads, and thread-safe state fed by one Kafka consumer thread
@@ -351,8 +405,9 @@ def run_consumer(feed, broker, topic):
                     log.debug("live consumer close failed", exc_info=True)
 
 
-def summary(paths, live):
-    snaps = {name: count_source(name, path) for name, path in paths.items()}
+def summary(data_dir, live):
+    # shortcut: full parse per source (rows dropped), fine at this data size; use parquet metadata counts if it grows.
+    snaps = {name: snapshot(name, data_dir, 0) for name in STAGE_DIRS}
     feed = live_status(live)
     return {
         "sources": {name: {"available": s["available"], "rows": s["total"],
@@ -410,13 +465,13 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in PAGE_PATHS or url.path in self.server.static:
             return static_reply(self.server.static, url.path)
         if url.path == "/api/summary":
-            return json_reply(200, summary(self.server.paths, self.server.live))
+            return json_reply(200, summary(self.server.data_dir, self.server.live))
         if url.path == "/api/live":
             return json_reply(200, live_status(self.server.live))
         if url.path == "/api/live/history":
             return json_reply(200, live_history(self.server.live, url.query))
         if url.path in API_SOURCES:
-            return json_reply(200, snapshot(API_SOURCES[url.path], self.server.paths, ROW_CAP))
+            return json_reply(200, snapshot(API_SOURCES[url.path], self.server.data_dir, ROW_CAP))
         return json_reply(404, {"error": "not found"})
 
     def reply(self, handler, allow=None):
@@ -466,7 +521,7 @@ def make_server(host, port, data_dir, live=None, web_dir=WEB_DIST):
     family = socket.AF_INET6 if ":" in host else socket.AF_INET
     server_class = type("DashboardServer", (ThreadingHTTPServer,), {"address_family": family})
     server = server_class((host, port), Handler)
-    server.paths = source_paths(Path(data_dir))
+    server.data_dir = Path(data_dir)
     server.live = live
     server.static = build_static(web_dir)
     server.allowed_hosts = {f"{name}:{server.server_port}" for name in ("localhost", "127.0.0.1", "[::1]")}

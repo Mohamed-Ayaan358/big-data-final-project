@@ -14,8 +14,14 @@ export type Comparison = {
   buy_yes_ask: number | null; buy_no_ask: number | null; total_cost: number | null;
   gross_spread: number | null; spread_after_buffer: number | null; top_size: number | null;
   gross_profit_at_top_size: number | null; recent_snapshot: boolean | null; is_candidate: boolean;
-  max_fetch_age_seconds?: number | null; quote_error: string | null;
+  max_fetch_age_seconds?: number | null; fetch_gap_seconds?: number | null; quote_error: string | null;
+  section?: string | null; kalshi_trade_url?: string | null; polymarket_trade_url?: string | null;
+  fresh?: boolean; live_candidate?: boolean;  // Computed by the server: fresh data, and candidate on fresh data.
 };
+/** Prefer the spread after the cost buffer; older files only have the gross one. */
+export const spreadOf = (r: Comparison) => r.spread_after_buffer ?? r.gross_spread;
+/** Server-computed: snapshot age plus fetch age within 120 s. */
+export const isStale = (r: Comparison) => r.fresh !== true;
 export type Quote = {
   exchange: string; contract_id: string; bid: number | null; ask: number | null;
   bid_size: number | null; ask_size: number | null; fetched_at: string | null; error: string | null;
@@ -185,21 +191,35 @@ export type Lead = {
   source: "live" | "quotes"; age: number | null; spreadKey: string;
 };
 export function leadOf(board: Pick<Board, "live" | "comparisons">): Lead | null {
-  const live = headline(board.live);
-  if (live) {
-    const { row, pair } = live;
-    return {
-      value: row.best_spread, name: row.candidate, stale: live.stale, source: "live", age: row.best_leg_age_seconds,
-      yes: toCents(pair.yes), no: toCents(pair.no), spreadKey: pair.key,
-      pairLine: `${pair.short}: ${cents(pair.yes)} + ${cents(pair.no)} = ${cents(pair.yes! + pair.no!)}`,
-    };
-  }
-  const rows = board.comparisons.filter((r) => r.gross_spread != null && r.buy_yes_ask != null && r.buy_no_ask != null);
-  if (!rows.length) return null;
-  const snap = rows.reduce((a, b) => (b.gross_spread! > a.gross_spread! ? b : a));
+  const fromLive = liveLead(board.live);
+  const fromQuotes = quotesLead(board.comparisons);
+  const real = (l: Lead | null) => !!l && !l.stale && (l.value ?? 0) > 0;
+  // A real spread from either source wins; between two real ones the larger. Otherwise the live feed leads.
+  if (real(fromLive) && real(fromQuotes)) return fromQuotes!.value! > fromLive!.value! ? fromQuotes : fromLive;
+  if (real(fromQuotes) && !real(fromLive)) return fromQuotes;
+  return fromLive ?? fromQuotes;
+}
+
+function liveLead(liveBoard: Board["live"]): Lead | null {
+  const live = headline(liveBoard);
+  if (!live) return null;
+  const { row, pair } = live;
   return {
-    value: snap.gross_spread, name: snap.kalshi_title ?? snap.polymarket_title ?? "Matched contract",
-    stale: snap.recent_snapshot !== true, source: "quotes", age: snap.max_fetch_age_seconds ?? null,
+    value: row.best_spread, name: row.candidate, stale: live.stale, source: "live", age: row.best_leg_age_seconds,
+    yes: toCents(pair.yes), no: toCents(pair.no), spreadKey: pair.key,
+    pairLine: `${pair.short}: ${cents(pair.yes)} + ${cents(pair.no)} = ${cents(pair.yes! + pair.no!)}`,
+  };
+}
+
+function quotesLead(comparisons: Comparison[]): Lead | null {
+  const rows = comparisons.filter((r) => spreadOf(r) != null && r.buy_yes_ask != null && r.buy_no_ask != null);
+  if (!rows.length) return null;
+  const best = (pool: Comparison[]) => pool.reduce((a, b) => (spreadOf(b)! > spreadOf(a)! ? b : a));
+  const real = rows.filter((r) => r.live_candidate === true);
+  const snap = best(real.length ? real : rows);
+  return {
+    value: spreadOf(snap), name: snap.kalshi_title ?? snap.polymarket_title ?? "Matched contract",
+    stale: isStale(snap), source: "quotes", age: snap.max_fetch_age_seconds ?? null,
     yes: toCents(snap.buy_yes_ask), no: toCents(snap.buy_no_ask), spreadKey: "snapshot",
     pairLine: `YES ${title(snap.buy_yes_exchange)} ${cents(snap.buy_yes_ask)} + NO ${title(snap.buy_no_exchange)} ${cents(snap.buy_no_ask)}`,
   };

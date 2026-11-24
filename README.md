@@ -45,17 +45,21 @@ root, `python3 prod/quotes.py` runs the same script.
 
 ## Dashboard
 
-Each stage also saves its output to `prod/data/`. A local, read-only
-[dashboard](dashboard/README.md) shows those results in a browser at
-`http://localhost:8050`:
+A local, read-only [dashboard](dashboard/README.md) (React + Vite + Tailwind, served by a
+stdlib Python server) shows the pipeline's results in a browser: a landing page at `/` and
+the live spread board at `/app`. It reads `prod/data/` and never calls an exchange.
+
+![Live board on real Kalshi and Polymarket prices](dashboard/screenshots/live-board.png)
 
 ```bash
+cd dashboard/web && npm ci && npm run build && cd ../..
 python -m pip install -r dashboard/requirements.txt
-python dashboard/server.py
+python dashboard/server.py            # http://localhost:8050
 ```
 
-Add `--kafka-broker localhost:9092 --live-topic <topic>` to show live prices
-from [market_tracker.py](streaming/websockets/market_tracker.py).
+Add `--kafka-broker localhost:9092 --live-topic <topic>` to also show live prices
+from [market_tracker.py](streaming/websockets/market_tracker.py). To run the whole
+pipeline in Docker, see [infra/README.md](infra/README.md).
 
 ## What each stage does
 

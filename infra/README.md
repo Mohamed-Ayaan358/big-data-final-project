@@ -1,6 +1,6 @@
 # Running the pipeline in Docker
 
-Needs only Docker. Kafka and the pipeline (Python 3.11, Java 17, PySpark 4.2.0) run in containers;
+Needs only Docker. Kafka and the pipeline (Python 3.11, Java 17, PySpark 4.0.1; 4.2.0 crashes in events.py) run in containers;
 the pipeline shares Kafka's network, so the scripts' `localhost:9092` works unchanged.
 Kafka is published on `127.0.0.1:9092` only. No API keys are needed (public endpoints only).
 
