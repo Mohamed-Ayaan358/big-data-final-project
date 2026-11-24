@@ -1,4 +1,4 @@
-"""Serve the React dashboard using the prod pipeline and its saved Kafka updates."""
+"""Read-only local dashboard over the files the pipeline writes, plus an optional live Kafka feed."""
 
 import argparse
 import json
@@ -22,23 +22,19 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.dataset as pa_dataset
 import pyarrow.parquet as pq
-from helpers.dashboard_data import archive_reader
-from pipeline import PipelineJob
 
 REPO = Path(__file__).resolve().parents[1]
-WEB_DIST = REPO / "dashboard" / "web" / "dist"
+WEB_DIST = Path(__file__).resolve().parent / "web" / "dist"
 DEFAULT_DATA_DIR = REPO / "prod" / "data"
 ROW_CAP = 10000
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 JSON_TYPE = "application/json; charset=utf-8"
 
 # The CTA section streams one HLS video from Mux; those hosts are the only external origins allowed.
-CSP = (
-    "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
-    "media-src 'self' blob: https://stream.mux.com; "
-    "connect-src 'self' https://stream.mux.com https://*.mux.com; worker-src 'self' blob:; "
-    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-)
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
+       "media-src 'self' blob: https://stream.mux.com; "
+       "connect-src 'self' https://stream.mux.com https://*.mux.com; worker-src 'self' blob:; "
+       "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 SECURITY_HEADERS = {
     "Content-Security-Policy": CSP,
     "X-Content-Type-Options": "nosniff",
@@ -48,44 +44,22 @@ SECURITY_HEADERS = {
     "Cache-Control": "no-store",
 }
 CONTENT_TYPES = {
-    ".html": "text/html; charset=utf-8",
-    ".js": "text/javascript; charset=utf-8",
-    ".css": "text/css; charset=utf-8",
-    ".svg": "image/svg+xml",
-    ".woff2": "font/woff2",
-    ".woff": "font/woff",
-    ".png": "image/png",
-    ".ico": "image/x-icon",
+    ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2",
+    ".woff": "font/woff", ".png": "image/png", ".ico": "image/x-icon",
 }
 PAGE_PATHS = {"/", "/app"}  # Both serve the single-page app's index.html.
-BUILD_HINT = (
-    b"The web UI is not built. Run: cd dashboard/web && npm ci && npm run build\n"
-    b"then reload. The /api endpoints work without it.\n"
-)
-STAGE_DIRS = {
-    "events": "events/published",
-    "matches": "markets/published",
-    "quotes": "quotes/snapshots",
-    "comparisons": "quotes/comparisons",
-}
+BUILD_HINT = (b"The web UI is not built. Run: cd dashboard/web && npm ci && npm run build\n"
+              b"then reload. The /api endpoints work without it.\n")
+STAGE_DIRS = {"events": "events/published", "matches": "markets/published",
+              "quotes": "quotes/snapshots", "comparisons": "quotes/comparisons"}
 HEX_NAME = re.compile(r"^[0-9a-f]{32}$")
 MAX_MATCH_DIRS = 200  # Matches come one dir per event per run; scan only the newest so old installs stay cheap.
-FRESH_SECONDS = 120  # Snapshot age plus max fetch age.
+FRESH_SECONDS = 120  # Same rule as prod/dashboard.py: dir age plus max fetch age.
 LINK_DOMAINS = ("kalshi.com", "polymarket.com")
-API_SOURCES = {
-    "/api/events": "events",
-    "/api/matches": "matches",
-    "/api/quotes": "quotes",
-    "/api/comparisons": "comparisons",
-}
-NO_DATA = {
-    "available": False,
-    "modified_at": None,
-    "total": 0,
-    "rows": [],
-    "candidates": 0,
-    "error": False,
-}
+API_SOURCES = {"/api/events": "events", "/api/matches": "matches",
+               "/api/quotes": "quotes", "/api/comparisons": "comparisons"}
+NO_DATA = {"available": False, "modified_at": None, "total": 0, "rows": [], "candidates": 0, "error": False}
 
 # Live feed limits: tracker messages are untrusted, so every bound is enforced on ingest.
 MAX_LIVE_BYTES = 64 * 1024
@@ -95,9 +69,7 @@ MAX_CANDIDATE_CHARS = 200
 BACKOFF_MAX_SECONDS = 60
 # Same freshness limit as prod/quotes.py. The tracker sends only on change, so older legs are not trusted.
 LIVE_MAX_AGE_SECONDS = 120
-LIVE_FUTURE_TOLERANCE_SECONDS = (
-    5  # Small clock skew allowed; a timestamp further ahead is stale.
-)
+LIVE_FUTURE_TOLERANCE_SECONDS = 5  # Small clock skew allowed; a timestamp further ahead is stale.
 MAX_ABS_NUMBER = 1e12  # Keeps every accepted number safe for timestamp arithmetic.
 LIVE_DISABLED = "live feed not enabled"
 
@@ -120,12 +92,8 @@ def stage_dirs(data_dir, name):
     for entry in entries:
         try:
             # Spark writes _SUCCESS last, so its presence means the dir is fully written.
-            if (
-                not HEX_NAME.match(entry.name)
-                or entry.is_symlink()
-                or not entry.is_dir(follow_symlinks=False)
-                or not os.path.isfile(os.path.join(entry.path, "_SUCCESS"))
-            ):
+            if (not HEX_NAME.match(entry.name) or entry.is_symlink() or not entry.is_dir(follow_symlinks=False)
+                    or not os.path.isfile(os.path.join(entry.path, "_SUCCESS"))):
                 continue
             path = Path(entry.path)
             if base not in path.resolve().parents:
@@ -139,11 +107,7 @@ def stage_dirs(data_dir, name):
 
 def safe_url(value):
     """Untrusted trade link -> the same string when it is https on kalshi.com / polymarket.com, else None."""
-    if (
-        not isinstance(value, str)
-        or len(value) > 2048
-        or any(c.isspace() or c == "\\" or ord(c) < 32 for c in value)
-    ):
+    if not isinstance(value, str) or len(value) > 2048 or any(c.isspace() or c == "\\" or ord(c) < 32 for c in value):
         return None
     try:
         parts = urlsplit(value)
@@ -152,9 +116,7 @@ def safe_url(value):
     host = parts.netloc.lower()
     if "@" in host or ":" in host:  # no userinfo, no port
         return None
-    ok = parts.scheme == "https" and any(
-        host == d or host.endswith("." + d) for d in LINK_DOMAINS
-    )
+    ok = parts.scheme == "https" and any(host == d or host.endswith("." + d) for d in LINK_DOMAINS)
     return value if ok else None
 
 
@@ -167,9 +129,7 @@ def clean(value):
     if isinstance(value, bytes):
         return value.decode("utf-8", "replace")
     if isinstance(value, datetime):
-        return (
-            value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-        ).isoformat()
+        return (value if value.tzinfo else value.replace(tzinfo=timezone.utc)).isoformat()
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, dict):
@@ -194,23 +154,15 @@ def load_table(path):
     columns = [field.name for field in schema if not pa.types.is_nested(field.type)]
     table = pq.read_table(path, columns=columns, coerce_int96_timestamp_unit="us")
     # Nanosecond values come back as pandas Timestamps; microseconds are plain datetimes.
-    fields = [
-        pa.field(f.name, pa.timestamp("us", f.type.tz))
-        if pa.types.is_timestamp(f.type)
-        else f
-        for f in table.schema
-    ]
+    fields = [pa.field(f.name, pa.timestamp("us", f.type.tz)) if pa.types.is_timestamp(f.type) else f
+              for f in table.schema]
     return table.cast(pa.schema(fields), safe=False)
 
 
 def read_parquet(paths, limit, age=None, dedupe=None):
     """Rows of the dirs in `paths` (newest first). `dedupe` keeps the first row per value of that column."""
     tables = [load_table(path) for path in paths]
-    table = (
-        pa.concat_tables(tables, promote_options="permissive")
-        if len(tables) > 1
-        else tables[0]
-    )
+    table = pa.concat_tables(tables, promote_options="permissive") if len(tables) > 1 else tables[0]
     if dedupe in table.column_names:
         seen, keep = set(), []
         for index, value in enumerate(table[dedupe].to_pylist()):
@@ -220,31 +172,18 @@ def read_parquet(paths, limit, age=None, dedupe=None):
         table = table.take(keep)
     candidates = 0
     if age is not None and "is_candidate" in table.column_names:
-        ages = (
-            table["max_fetch_age_seconds"].to_pylist()
-            if "max_fetch_age_seconds" in table.column_names
-            else [None] * table.num_rows
-        )
-        recent = (
-            table["recent_snapshot"].to_pylist()
-            if "recent_snapshot" in table.column_names
-            else [True] * table.num_rows
-        )
-        fresh = [
-            r is not False and a is not None and age + a <= FRESH_SECONDS
-            for r, a in zip(recent, ages)
-        ]
-        live = [
-            c is True and f for c, f in zip(table["is_candidate"].to_pylist(), fresh)
-        ]
+        ages = (table["max_fetch_age_seconds"].to_pylist() if "max_fetch_age_seconds" in table.column_names
+                else [None] * table.num_rows)
+        recent = (table["recent_snapshot"].to_pylist() if "recent_snapshot" in table.column_names
+                  else [True] * table.num_rows)
+        fresh = [r is not False and a is not None and age + a <= FRESH_SECONDS for r, a in zip(recent, ages)]
+        live = [c is True and f for c, f in zip(table["is_candidate"].to_pylist(), fresh)]
         table = table.append_column("fresh", pa.array(fresh, pa.bool_()))
         table = table.append_column("live_candidate", pa.array(live, pa.bool_()))
         candidates = live.count(True)
     if "spread_after_buffer" in table.column_names:
         # Best spreads first, nulls last, so the row cap keeps the most useful rows.
-        table = table.take(
-            pc.array_sort_indices(table["spread_after_buffer"], order="descending")
-        )
+        table = table.take(pc.array_sort_indices(table["spread_after_buffer"], order="descending"))
     return table.num_rows, table.slice(0, limit).to_pylist(), candidates
 
 
@@ -253,19 +192,6 @@ def snapshot(name, data_dir, limit, now=None):
     now = time.time() if now is None else now
     result = dict(NO_DATA)
     try:
-        if name in ("quotes", "comparisons"):
-            kind = "quote" if name == "quotes" else "comparison"
-            archived = archive_reader(Path(data_dir).resolve()).snapshot(
-                kind, limit, now
-            )
-            if archived is not None:
-                for row in archived["rows"]:
-                    for key in ("kalshi_trade_url", "polymarket_trade_url"):
-                        if key in row:
-                            row[key] = safe_url(row[key])
-                if name == "comparisons":
-                    archived["checked_at"] = iso(now)
-                return archived
         dirs = stage_dirs(data_dir, name)
         if name == "matches":
             dirs = dirs[:MAX_MATCH_DIRS]
@@ -273,25 +199,15 @@ def snapshot(name, data_dir, limit, now=None):
             dirs = dirs[:1]
         if dirs:
             mtime = dirs[0][0]
-            total, rows, candidates = read_parquet(
-                [path for _, path in dirs],
-                limit,
-                age=max(0, now - mtime),
-                dedupe="match_id" if name == "matches" else None,
-            )
+            total, rows, candidates = read_parquet([path for _, path in dirs], limit, age=max(0, now - mtime),
+                                                   dedupe="match_id" if name == "matches" else None)
             if name == "comparisons":
                 for row in rows:
                     for key in ("kalshi_trade_url", "polymarket_trade_url"):
                         if key in row:
                             row[key] = safe_url(row[key])
-            result = {
-                "available": True,
-                "modified_at": iso(mtime),
-                "total": total,
-                "rows": rows,
-                "candidates": candidates,
-                "error": False,
-            }
+            result = {"available": True, "modified_at": iso(mtime), "total": total,
+                      "rows": rows, "candidates": candidates, "error": False}
     except Exception:
         log.exception("could not read %s source", name)
         result = {**NO_DATA, "error": True}
@@ -302,14 +218,9 @@ def snapshot(name, data_dir, limit, now=None):
 
 # Live feed: validation, spreads, and thread-safe state fed by one Kafka consumer thread
 
-
 def is_number(value):
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and (isinstance(value, int) or math.isfinite(value))
-        and abs(value) < MAX_ABS_NUMBER
-    )
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and (isinstance(value, int) or math.isfinite(value)) and abs(value) < MAX_ABS_NUMBER)
 
 
 def price_ok(value):
@@ -321,11 +232,8 @@ def venue_fields(raw):
     if not isinstance(raw, dict):
         return None
     fields = {key: raw.get(key) for key in ("yes_buy", "no_buy", "ts")}
-    if not (
-        price_ok(fields["yes_buy"])
-        and price_ok(fields["no_buy"])
-        and (fields["ts"] is None or is_number(fields["ts"]))
-    ):
+    if not (price_ok(fields["yes_buy"]) and price_ok(fields["no_buy"])
+            and (fields["ts"] is None or is_number(fields["ts"]))):
         return None
     return fields
 
@@ -341,15 +249,9 @@ def validate_live(value):
     if not isinstance(data, dict):
         return None
     candidate, ts = data.get("candidate"), data.get("ts")
-    venues = {
-        name: venue_fields(data.get(name, {})) for name in ("polymarket", "kalshi")
-    }
-    if (
-        not isinstance(candidate, str)
-        or not 1 <= len(candidate) <= MAX_CANDIDATE_CHARS
-        or not (ts is None or is_number(ts))
-        or any(v is None for v in venues.values())
-    ):
+    venues = {name: venue_fields(data.get(name, {})) for name in ("polymarket", "kalshi")}
+    if (not isinstance(candidate, str) or not 1 <= len(candidate) <= MAX_CANDIDATE_CHARS
+            or not (ts is None or is_number(ts)) or any(v is None for v in venues.values())):
         return None
     return {"candidate": candidate, "ts": ts, **venues}
 
@@ -362,18 +264,9 @@ def live_row(record, now):
     poly, kalshi = record["polymarket"], record["kalshi"]
     # Each pair: (spread, venue timestamps of the two legs behind it).
     pairs = {
-        "yes_poly_no_kalshi": (
-            pair_spread(poly["yes_buy"], kalshi["no_buy"]),
-            (poly["ts"], kalshi["ts"]),
-        ),
-        "yes_kalshi_no_poly": (
-            pair_spread(kalshi["yes_buy"], poly["no_buy"]),
-            (kalshi["ts"], poly["ts"]),
-        ),
-        "poly_internal": (
-            pair_spread(poly["yes_buy"], poly["no_buy"]),
-            (poly["ts"], poly["ts"]),
-        ),
+        "yes_poly_no_kalshi": (pair_spread(poly["yes_buy"], kalshi["no_buy"]), (poly["ts"], kalshi["ts"])),
+        "yes_kalshi_no_poly": (pair_spread(kalshi["yes_buy"], poly["no_buy"]), (kalshi["ts"], poly["ts"])),
+        "poly_internal": (pair_spread(poly["yes_buy"], poly["no_buy"]), (poly["ts"], poly["ts"])),
     }
     known = [name for name, (value, _) in pairs.items() if value is not None]
     best_name = max(known, key=lambda name: pairs[name][0], default=None)
@@ -381,20 +274,11 @@ def live_row(record, now):
     # Oldest leg decides the age. An unknown timestamp counts as stale.
     age = None if any(ts is None for ts in leg_ts) else now - min(leg_ts)
     # A timestamp far in the future would give a negative age, so it counts as stale too.
-    stale = (
-        age is None or not -LIVE_FUTURE_TOLERANCE_SECONDS <= age <= LIVE_MAX_AGE_SECONDS
-    )
-    return {
-        "candidate": record["candidate"],
-        "ts": record["ts"],
-        "polymarket": poly,
-        "kalshi": kalshi,
-        **{name: value for name, (value, _) in pairs.items()},
-        "best_spread": best,
-        "best_leg_age_seconds": age,
-        "stale": stale,
-        "is_candidate": best is not None and best > 0 and not stale,
-    }
+    stale = age is None or not -LIVE_FUTURE_TOLERANCE_SECONDS <= age <= LIVE_MAX_AGE_SECONDS
+    return {"candidate": record["candidate"], "ts": record["ts"], "polymarket": poly, "kalshi": kalshi,
+            **{name: value for name, (value, _) in pairs.items()},
+            "best_spread": best, "best_leg_age_seconds": age, "stale": stale,
+            "is_candidate": best is not None and best > 0 and not stale}
 
 
 class LiveFeed:
@@ -415,21 +299,14 @@ class LiveFeed:
         if record is None:
             return False
         name, poly, kalshi = record["candidate"], record["polymarket"], record["kalshi"]
-        point = {
-            "ts": record["ts"],
-            "poly_yes": poly["yes_buy"],
-            "poly_no": poly["no_buy"],
-            "kalshi_yes": kalshi["yes_buy"],
-            "kalshi_no": kalshi["no_buy"],
-        }
+        point = {"ts": record["ts"], "poly_yes": poly["yes_buy"], "poly_no": poly["no_buy"],
+                 "kalshi_yes": kalshi["yes_buy"], "kalshi_no": kalshi["no_buy"]}
         with self.lock:
             if name not in self.latest:
                 if len(self.latest) >= MAX_LIVE_CANDIDATES:
                     if not self.cap_logged:  # Warn once, not on every dropped message.
-                        log.warning(
-                            "live feed: %d candidate limit reached; ignoring new candidates",
-                            MAX_LIVE_CANDIDATES,
-                        )
+                        log.warning("live feed: %d candidate limit reached; ignoring new candidates",
+                                    MAX_LIVE_CANDIDATES)
                         self.cap_logged = True
                     return False
                 self.points[name] = deque(maxlen=LIVE_POINTS)
@@ -461,39 +338,22 @@ class LiveFeed:
             rows = [live_row(record, now) for record in self.latest.values()]
             last, connected, reason = self.last_message_at, self.connected, self.reason
             ever_connected = self.ever_connected
-        rows.sort(
-            key=lambda row: (row["best_spread"] is None, -(row["best_spread"] or 0))
-        )
+        rows.sort(key=lambda row: (row["best_spread"] is None, -(row["best_spread"] or 0)))
         if reason is not None:
             state = "unavailable"
         elif connected:
             state = "connected"
         else:
             state = "disconnected" if ever_connected else "connecting"
-        return {
-            "available": reason is None,
-            "reason": reason,
-            "connected": connected,
-            "topic": self.topic,
-            "state": state,
-            "last_message_at": last.isoformat() if last else None,
-            "rows": rows,
-            "error": state in ("unavailable", "disconnected"),
-        }
+        return {"available": reason is None, "reason": reason, "connected": connected, "topic": self.topic,
+                "state": state, "last_message_at": last.isoformat() if last else None, "rows": rows,
+                "error": state in ("unavailable", "disconnected")}
 
 
 def live_status(feed):
     if feed is None:
-        return {
-            "available": False,
-            "reason": LIVE_DISABLED,
-            "connected": False,
-            "topic": None,
-            "state": "disabled",
-            "last_message_at": None,
-            "rows": [],
-            "error": False,
-        }
+        return {"available": False, "reason": LIVE_DISABLED, "connected": False, "topic": None,
+                "state": "disabled", "last_message_at": None, "rows": [], "error": False}
     return feed.status()
 
 
@@ -515,18 +375,10 @@ def run_consumer(feed, broker, topic):
     while True:
         consumer = None
         try:
-            consumer = Consumer(
-                {
-                    "bootstrap.servers": broker,
-                    "group.id": "dashboard-" + uuid.uuid4().hex,
-                    "auto.offset.reset": "earliest",
-                    "enable.auto.commit": False,
-                }
-            )
+            consumer = Consumer({"bootstrap.servers": broker, "group.id": "dashboard-" + uuid.uuid4().hex,
+                                 "auto.offset.reset": "earliest", "enable.auto.commit": False})
             consumer.subscribe([topic])
-            consumer.list_topics(
-                topic, timeout=5
-            )  # Raises when the broker is unreachable.
+            consumer.list_topics(topic, timeout=5)  # Raises when the broker is unreachable.
             # Every connect replays the topic from the start, so clear the state first to avoid duplicates.
             feed.reset()
             feed.set_connected(True)
@@ -558,22 +410,11 @@ def summary(data_dir, live):
     snaps = {name: snapshot(name, data_dir, 0) for name in STAGE_DIRS}
     feed = live_status(live)
     return {
-        "sources": {
-            name: {
-                "available": s["available"],
-                "rows": s["total"],
-                "modified_at": s["modified_at"],
-                "error": s["error"],
-            }
-            for name, s in snaps.items()
-        },
-        "live": {
-            "available": feed["available"],
-            "state": feed["state"],
-            "rows": len(feed["rows"]),
-            "modified_at": feed["last_message_at"],
-            "error": feed["error"],
-        },
+        "sources": {name: {"available": s["available"], "rows": s["total"],
+                           "modified_at": s["modified_at"], "error": s["error"]}
+                    for name, s in snaps.items()},
+        "live": {"available": feed["available"], "state": feed["state"], "rows": len(feed["rows"]),
+                 "modified_at": feed["last_message_at"], "error": feed["error"]},
         "candidates": snaps["comparisons"]["candidates"],
         "errors": sum(s["error"] for s in snaps.values()),
     }
@@ -589,12 +430,7 @@ def build_static(dist):
     root = root.resolve()
     for path in root.rglob("*"):
         kind = CONTENT_TYPES.get(path.suffix.lower())
-        if (
-            kind
-            and path.is_file()
-            and not path.is_symlink()
-            and root in path.resolve().parents
-        ):
+        if kind and path.is_file() and not path.is_symlink() and root in path.resolve().parents:
             files["/" + path.relative_to(root).as_posix()] = (path, kind)
     return files
 
@@ -602,9 +438,7 @@ def build_static(dist):
 def static_reply(files, url_path):
     entry = files.get("/index.html" if url_path in PAGE_PATHS else url_path)
     if entry is None:
-        if (
-            url_path in PAGE_PATHS
-        ):  # dist is missing or has no index.html: say how to build it.
+        if url_path in PAGE_PATHS:  # dist is missing or has no index.html: say how to build it.
             return 503, "text/plain; charset=utf-8", BUILD_HINT
         return json_reply(404, {"error": "not found"})
     path, kind = entry
@@ -621,73 +455,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.reply(self.get)
 
-    def do_POST(self):
-        if urlsplit(self.path).path not in (
-            "/api/pipeline/start",
-            "/api/pipeline/stop",
-        ):
-            self.method_not_allowed()
-            return
-        self.reply(self.control_pipeline)
-
-    def control_pipeline(self):
-        # Browser controls must come from this dashboard, using JSON rather than a form.
-        origin = self.headers.get("Origin")
-        if origin is not None and origin != "http://" + self.headers.get("Host", ""):
-            return json_reply(403, {"error": "origin not allowed"})
-        if self.headers.get_content_type() != "application/json":
-            return json_reply(415, {"error": "send application/json"})
-        if self.headers.get("Transfer-Encoding"):
-            raise BadRequest("chunked requests are not supported")
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if not 1 <= length <= 1024:
-                raise ValueError
-            body = json.loads(self.rfile.read(length))
-            if not isinstance(body, dict):
-                raise ValueError
-        except (ValueError, RecursionError):
-            raise BadRequest("send a JSON object of at most 1024 bytes")
-        job = self.server.job
-        if job is None:
-            return json_reply(
-                409,
-                {"error": "pipeline controls require the default prod/data directory"},
-            )
-        if urlsplit(self.path).path.endswith("/start"):
-            section = body.get("section", "sports")
-            if section not in ("sports", "politics", "all"):
-                raise BadRequest("choose sports, politics or all")
-            job.start(section)
-        else:
-            job.stop()
-        return json_reply(200, job.status())
-
     def method_not_allowed(self):
-        self.reply(
-            lambda: json_reply(405, {"error": "method not allowed"}), allow="GET"
-        )
+        self.reply(lambda: json_reply(405, {"error": "method not allowed"}), allow="GET")
 
-    do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = method_not_allowed
+    do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = method_not_allowed
 
     def get(self):
         url = urlsplit(self.path)
         if url.path in PAGE_PATHS or url.path in self.server.static:
             return static_reply(self.server.static, url.path)
-        if url.path == "/api/pipeline":
-            job = self.server.job
-            return json_reply(
-                200,
-                job.status()
-                if job is not None
-                else {
-                    "enabled": False,
-                    "running": False,
-                    "state": "disabled",
-                    "section": None,
-                    "log": "",
-                },
-            )
         if url.path == "/api/summary":
             return json_reply(200, summary(self.server.data_dir, self.server.live))
         if url.path == "/api/live":
@@ -695,9 +471,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/live/history":
             return json_reply(200, live_history(self.server.live, url.query))
         if url.path in API_SOURCES:
-            return json_reply(
-                200, snapshot(API_SOURCES[url.path], self.server.data_dir, ROW_CAP)
-            )
+            return json_reply(200, snapshot(API_SOURCES[url.path], self.server.data_dir, ROW_CAP))
         return json_reply(404, {"error": "not found"})
 
     def reply(self, handler, allow=None):
@@ -711,9 +485,7 @@ class Handler(BaseHTTPRequestHandler):
                 status, content_type, body = json_reply(400, {"error": str(error)})
             except Exception:
                 log.exception("request failed: %s", urlsplit(self.path).path)
-                status, content_type, body = json_reply(
-                    500, {"error": "internal error"}
-                )
+                status, content_type, body = json_reply(500, {"error": "internal error"})
         self.respond(status, content_type, body, allow=allow)
 
     def respond(self, status, content_type, body, allow=None, close=False):
@@ -734,88 +506,52 @@ class Handler(BaseHTTPRequestHandler):
     def send_error(self, code, message=None, explain=None):
         # Stdlib error pages echo the raw request line. Send the same generic JSON as the API instead.
         # Can run before the request line is parsed, so nothing here reads self.command or self.headers.
-        # Even malformed request lines need an HTTP response with headers.
-        if self.request_version == "HTTP/0.9":
-            self.request_version = "HTTP/1.0"
         body = json_reply(code, {"error": responses.get(code, "error").lower()})
         self.respond(*body, close=True)
 
     def log_request(self, code="-", size="-"):
         # Log the path only: query strings and response data stay out of the log.
-        log.info(
-            "%s %s %s",
-            getattr(self, "command", "-"),
-            urlsplit(getattr(self, "path", "-")).path,
-            code,
-        )
+        log.info("%s %s %s", getattr(self, "command", "-"), urlsplit(getattr(self, "path", "-")).path, code)
 
     def log_message(self, format, *args):
         log.info(format, *args)
 
 
-def make_server(host, port, data_dir, live=None, web_dir=WEB_DIST, job=None):
+def make_server(host, port, data_dir, live=None, web_dir=WEB_DIST):
     family = socket.AF_INET6 if ":" in host else socket.AF_INET
-    server_class = type(
-        "DashboardServer", (ThreadingHTTPServer,), {"address_family": family}
-    )
+    server_class = type("DashboardServer", (ThreadingHTTPServer,), {"address_family": family})
     server = server_class((host, port), Handler)
     server.data_dir = Path(data_dir)
     server.live = live
-    server.job = job
-    if job is None and Path(data_dir).resolve() == DEFAULT_DATA_DIR.resolve():
-        server.job = PipelineJob()
     server.static = build_static(web_dir)
-    server.allowed_hosts = {
-        f"{name}:{server.server_port}" for name in ("localhost", "127.0.0.1", "[::1]")
-    }
+    server.allowed_hosts = {f"{name}:{server.server_port}" for name in ("localhost", "127.0.0.1", "[::1]")}
     return server
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(
-        description="React dashboard and controls for the prod pipeline."
-    )
+    parser = argparse.ArgumentParser(description="Read-only dashboard over pipeline outputs.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8050)
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
-    parser.add_argument(
-        "--kafka-broker", default=None, help="Kafka bootstrap servers for the live feed"
-    )
-    parser.add_argument(
-        "--live-topic",
-        default=None,
-        help="Topic written by Backups/streaming/websockets/market_tracker.py",
-    )
+    parser.add_argument("--kafka-broker", default=None, help="Kafka bootstrap servers for the live feed")
+    parser.add_argument("--live-topic", default=None, help="Topic written by streaming/websockets/market_tracker.py")
     args = parser.parse_args(argv)
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
-    )
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if args.host not in LOOPBACK_HOSTS:
-        log.warning(
-            "Binding to %s exposes this dashboard beyond this machine. It has no login.",
-            args.host,
-        )
+        log.warning("Binding to %s exposes this dashboard beyond this machine. It has no login.", args.host)
     live = None
     if args.kafka_broker and args.live_topic:
         live = LiveFeed(args.live_topic)
-        threading.Thread(
-            target=run_consumer,
-            args=(live, args.kafka_broker, args.live_topic),
-            daemon=True,
-            name="live-feed",
-        ).start()
+        threading.Thread(target=run_consumer, args=(live, args.kafka_broker, args.live_topic),
+                         daemon=True, name="live-feed").start()
         log.info("Live feed on topic %s", args.live_topic)
     server = make_server(args.host, args.port, args.data_dir, live)
-    log.info(
-        "Dashboard on http://localhost:%d (data: %s)", server.server_port, args.data_dir
-    )
+    log.info("Dashboard on http://localhost:%d (data: %s)", server.server_port, args.data_dir)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        if server.job is not None:
-            server.job.stop()
         server.server_close()
 
 

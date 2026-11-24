@@ -13,7 +13,7 @@ Event APIs → events.py
                ↓
      Kafka (helpers/kafka.py)
                ↓
-      kafka.py → Parquet → dashboard.py → React frontend
+      kafka.py → Parquet → dashboard/server.py → React frontend
 ```
 
 ## Run
@@ -25,7 +25,7 @@ From the repository root:
 python3 -m pip install -r prod/requirements.txt
 unset SPARK_HOME
 (cd dashboard/web && npm ci && npm run build)
-python3 prod/dashboard.py
+python3 dashboard/server.py
 ```
 
 Open **http://localhost:8050/app**, choose **Sports**, **Politics** or **All**,

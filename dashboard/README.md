@@ -7,7 +7,7 @@ From the repository root:
 ```bash
 python3 -m pip install -r prod/requirements.txt
 (cd dashboard/web && npm ci && npm run build)
-python3 prod/dashboard.py
+python3 dashboard/server.py
 ```
 
 Open **http://localhost:8050/app**. Choose a section and use **Start live updates** / **Stop live updates**.
@@ -22,7 +22,7 @@ Results older than 120 seconds, including fetch age, stop qualifying as candidat
 Optional WebSocket tracker preview:
 
 ```bash
-python3 prod/dashboard.py --kafka-broker localhost:9092 --live-topic YOUR_TOPIC
+python3 dashboard/server.py --kafka-broker localhost:9092 --live-topic YOUR_TOPIC
 ```
 
 This accepts the existing tracker message format. Pipeline comparisons continue to use `prod/quotes.py`.

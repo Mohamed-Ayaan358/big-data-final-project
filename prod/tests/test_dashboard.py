@@ -13,11 +13,11 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dashboard"))
 
+import server as dashboard
 from helpers.dashboard_data import ArchiveReader
 from helpers.kafka import archive_batch
-
-import dashboard
 
 
 def comparison(stamp=1000, **changes):

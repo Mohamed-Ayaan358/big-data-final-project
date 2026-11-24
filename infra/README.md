@@ -19,7 +19,7 @@ docker compose run -d --name tracker pipeline python Backups/streaming/websocket
 
 # dashboard on the host, reading prod/data and the live topic
 python -m pip install -r prod/requirements.txt
-python prod/dashboard.py --kafka-broker localhost:9092 --live-topic live-prices --port 8060
+python dashboard/server.py --kafka-broker localhost:9092 --live-topic live-prices --port 8060
 ```
 
 Stop: `docker rm -f tracker; docker compose down` (add `-v` to also drop the model/connector caches).

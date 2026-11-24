@@ -1,0 +1,2 @@
+pyarrow>=15
+# Optional, for the live feed only: confluent-kafka>=2.6

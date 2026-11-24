@@ -4,7 +4,7 @@ Compare real Kalshi and Polymarket contracts and screen their prices for potenti
 
 **Backend:** `prod/` — event discovery, Spark matching, Kafka and Parquet backups.
 
-**Frontend:** `dashboard/web/` — React dashboard served by `prod/dashboard.py`.
+**Frontend:** `dashboard/web/` — React dashboard served by `dashboard/server.py`.
 
 ## Run
 
@@ -14,7 +14,7 @@ Run from the repository root:
 ```bash
 python3 -m pip install -r prod/requirements.txt
 (cd dashboard/web && npm ci && npm run build)
-python3 prod/dashboard.py
+python3 dashboard/server.py
 ```
 
 Open **http://localhost:8050/app**, choose a section and click **Start live updates**.

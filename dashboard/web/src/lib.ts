@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Shapes follow prod/dashboard.py. Every field can be null: the pipeline writes partial rows.
+// Shapes follow dashboard/server.py. Every field can be null: the pipeline writes partial rows.
 export type Venue = { yes_buy: number | null; no_buy: number | null; ts: number | null };
 export type LiveRow = {
   candidate: string; ts: number | null; polymarket: Venue; kalshi: Venue;
