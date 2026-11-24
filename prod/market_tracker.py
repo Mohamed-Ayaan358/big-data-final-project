@@ -218,10 +218,10 @@ async def run_kalshi():
             idx = kalshi_tickers.get(d.get("market_ticker"))
             if idx is None:
                 continue
-            ya, yb = d.get("yes_ask"), d.get("yes_bid")   # cents; adjust if *_dollars
-            if ya is not None and yb is not None:
+            ya, na = d.get("yes_ask_dollars"), d.get("no_ask_dollars")
+            if ya is not None and na is not None:
                 update(idx, "kalshi",
-                       {"yes_buy": ya / 100, "no_buy": (100 - yb) / 100},
+                       {"yes_buy": ya, "no_buy": na},
                        "kalshi")
 
 
