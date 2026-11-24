@@ -40,6 +40,7 @@ KALSHI_ENABLED = False
 candidates = []        # [{"candidate", "partition", "polymarket", "kalshi"}, ...]
 poly_tokens = {}       # token_id -> (candidate_idx, "yes" / "no")
 kalshi_tickers = {}    # ticker -> candidate_idx
+kalshi_seed = {}       # candidate_idx -> {"yes_buy": float, "no_buy": float}
 
 
 # ---------- REST discovery ----------
@@ -62,6 +63,15 @@ def get_kalshi(idx, ticker):
     if r.status_code != 200:
         sys.exit(f"Kalshi market {ticker!r} not found (HTTP {r.status_code})")
     kalshi_tickers[ticker] = idx
+
+    m = r.json().get("market", {})
+    seed = {}
+    for side, field in (("yes_buy", "yes_ask_dollars"), ("no_buy", "no_ask_dollars")):
+        v = m.get(field)
+        if v not in (None, ""):
+            seed[side] = float(v)       # may arrive as a string like "0.5600"
+    if seed:
+        kalshi_seed[idx] = seed
 
 
 def ensure_topic(num_partitions):
@@ -289,6 +299,8 @@ async def main(a):
         print("Kalshi disabled (no tickers or no key file); kalshi fields will be null")
 
     ensure_topic(len(candidates))
+    for idx, seed in kalshi_seed.items():
+        update(idx, "kalshi", seed, "kalshi_rest")
     for c in candidates:
         print(f"Tracking {c['candidate']!r} -> {TOPIC} partition {c['partition']}")
 
