@@ -275,6 +275,36 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(self.get("/assets/app-abc.js")[0], 200)
         self.assertEqual(self.get("/assets/app-abc.css")[0], 200)
 
+    def test_rebuilt_assets_are_served_without_restarting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            assets = root / "web" / "assets"
+            assets.mkdir(parents=True)
+            index = root / "web" / "index.html"
+            index.write_text('<script src="/assets/old.js"></script>')
+            (assets / "old.js").write_text("old build")
+            with running(root / "data", web_dir=root / "web") as srv:
+                self.assertEqual(http_get(srv.server_port, "/assets/old.js")[0], 200)
+                (assets / "old.js").unlink()
+                (assets / "new-build.js").write_text("new build")
+                index.write_text('<script src="/assets/new-build.js"></script>')
+                self.assertIn(b"new-build.js", http_get(srv.server_port, "/app")[2])
+                status, _, body = http_get(srv.server_port, "/assets/new-build.js")
+                self.assertEqual((status, body), (200, b"new build"))
+                self.assertEqual(http_get(srv.server_port, "/assets/old.js")[0], 404)
+
+    def test_frontend_can_be_built_after_server_starts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dist = root / "web"
+            with running(root / "data", web_dir=dist) as srv:
+                self.assertEqual(http_get(srv.server_port, "/app")[0], 503)
+                (dist / "assets").mkdir(parents=True)
+                (dist / "index.html").write_text('<script src="/assets/app.js"></script>')
+                (dist / "assets" / "app.js").write_text("first build")
+                self.assertEqual(http_get(srv.server_port, "/app")[0], 200)
+                self.assertEqual(http_get(srv.server_port, "/assets/app.js")[0], 200)
+
     def test_unknown_path_is_json_404(self):
         status, body = self.get_json("/api/nothing")
         self.assertEqual(status, 404)

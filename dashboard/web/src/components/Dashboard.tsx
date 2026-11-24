@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Bar, BarLegend, Ticker } from "./Bar";
+import { Bar, BarLegend } from "./Bar";
 import { Chart } from "./Chart";
 import { PipelineControls } from "./PipelineControls";
 import { PipelineStages } from "./PipelineStages";
@@ -55,12 +55,15 @@ function Lead({ board }: { board: Board }) {
   return (
     <section aria-label="Best spread right now" className="wrap pt-8 md:pt-14">
       <p className="label">{heading}</p>
-      <div className="mt-2 flex flex-col gap-x-14 gap-y-6 lg:flex-row lg:items-end lg:justify-between">
-        <Ticker value={text} className={`font-heading italic leading-[0.78] tracking-tight text-[clamp(112px,23vw,320px)] ${tone}`} />
-        <div className="max-w-[460px] pb-2 lg:pb-5">
+      <div className="lead-summary mt-3">
+        <div className="min-w-0">
+          <p className={`lead-value font-heading ${tone}`}>{text}</p>
+          <p className="mt-2 text-sm text-white/60">Price gap per paired share, before fees</p>
+        </div>
+        <div className="min-w-0">
           {lead ? (
             <>
-              <div className="text-2xl font-medium leading-7">{lead.name}</div>
+              <div className="text-xl font-medium leading-7 md:text-2xl">{lead.name}</div>
               <div className="mt-2 text-white/65">{lead.pairLine}</div>
               <div className="mt-4 flex items-start gap-3">
                 <span

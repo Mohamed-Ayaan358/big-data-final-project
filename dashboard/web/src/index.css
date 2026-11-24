@@ -62,6 +62,12 @@
   @media (min-width: 1024px) { .wrap { width: min(100% - 160px, 1280px); } }
 
   .label { font-size: 13px; line-height: 16px; font-weight: 500; color: rgba(255, 255, 255, 0.62); }
+  /* Keep the main price legible without letting it overwhelm the contract title. */
+  .lead-summary { display: grid; gap: 24px; align-items: center; }
+  .lead-value { font-size: clamp(56px, 8vw, 112px); line-height: 1.15; letter-spacing: -.04em; white-space: nowrap; }
+  @media (min-width: 1024px) {
+    .lead-summary { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 40px; }
+  }
   .stage-tooltip {
     position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 30;
     width: min(280px, calc(100vw - 48px)); padding: 12px 14px;

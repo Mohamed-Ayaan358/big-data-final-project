@@ -31,6 +31,49 @@ Open **http://localhost:8050/app**, choose a section and click **Start live upda
 **Stop live updates** stops the workers. **Run details** shows progress and errors.
 The dashboard does not start Kafka.
 
+*The stage descriptions below preserve the earlier wording verbatim. See [pipeline instructions](prod/README.md) for current settings and commands.*
+
+## What each stage does
+
+### 1. Discover matching events
+
+[events.py](prod/events.py) defaults to `SECTION = "Sports"` and a target of
+2,000 open events per exchange. It resolves the Kalshi category to series
+tickers and sends the corresponding tag slug to Polymarket. It balances the
+sample sizes, embeds event titles and subtitles, then scores every Kalshi–
+Polymarket event pair with cosine similarity. It prints and publishes the top
+10 candidates to `matched-events`. Set `SECTION = "Politics"` to try Politics,
+or `SECTION = None` to scan across sections.
+
+### 2. Match markets within one event pair
+
+[markets.py](prod/markets.py) reads `matched-events` from the earliest
+available offsets and selects the first record ordered by partition and offset.
+It fetches active binary markets for that event pair, embeds each event title,
+market question, and YES label, and ranks Polymarket candidates for each
+Kalshi contract by cosine similarity.
+
+By default, the script keeps the top-ranked candidate per Kalshi contract,
+then publishes it to `matched-markets` if its similarity is strictly above
+`0.8` and the normalized YES labels match. For Polymarket, the script uses
+`groupItemTitle` as matching text and maps `outcomes` to `clobTokenIds` to
+preserve the separate YES and NO token IDs.
+
+### 3. Compare quotes in both directions
+
+[quotes.py](prod/quotes.py) reads `matched-markets` from the earliest
+available offsets and keeps pairs with similarity strictly above `0.9`. It
+fetches each unique YES quote once, using the Kalshi market ticker or
+Polymarket YES token ID, and compares both ways to buy YES on one exchange
+and NO on the other.
+
+The implied NO ask is `1 − YES bid`. The gross spread per pair is
+`1 − (YES ask + implied NO ask)`. A candidate requires a positive spread
+after the configured cost buffer, available size on both legs, and recent
+snapshots. The terminal output shows quote failures, directional comparisons,
+and potential opportunities. Settlement rules and actual fees still need
+review before a candidate can be treated as executable.
+
 ## Data and checks
 
 - Results: `prod/data/`; Kafka backups: `prod/data/history/`.

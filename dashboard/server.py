@@ -584,7 +584,7 @@ def summary(data_dir, live):
 
 
 def build_static(dist):
-    """URL path -> (file, content type) for every known file under dist, built once at startup.
+    """URL path -> (file, content type) for every known file under dist.
     Requests only look names up in this dict, so a URL never builds a filesystem path."""
     files = {}
     root = Path(dist)
@@ -601,6 +601,21 @@ def build_static(dist):
         ):
             files["/" + path.relative_to(root).as_posix()] = (path, kind)
     return files
+
+
+def current_static_files(server):
+    """Refresh the file whitelist when a frontend rebuild replaces index.html."""
+    index = server.web_dir / "index.html"
+    try:
+        info = index.stat()
+        signature = (info.st_mtime_ns, info.st_size, info.st_ino)
+    except OSError:
+        signature = None
+    with server.static_lock:
+        if signature != server.static_signature:
+            server.static = build_static(server.web_dir)
+            server.static_signature = signature
+        return server.static
 
 
 def static_reply(files, url_path):
@@ -676,8 +691,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def get(self):
         url = urlsplit(self.path)
-        if url.path in PAGE_PATHS or url.path in self.server.static:
-            return static_reply(self.server.static, url.path)
+        files = current_static_files(self.server)
+        if url.path in PAGE_PATHS or url.path in files:
+            return static_reply(files, url.path)
         if url.path == "/api/pipeline":
             job = self.server.job
             return json_reply(
@@ -768,7 +784,10 @@ def make_server(host, port, data_dir, live=None, web_dir=WEB_DIST, job=None):
     server.job = job
     if job is None and Path(data_dir).resolve() == DEFAULT_DATA_DIR.resolve():
         server.job = PipelineJob()
-    server.static = build_static(web_dir)
+    server.web_dir = Path(web_dir)
+    server.static_lock = threading.Lock()
+    server.static_signature = None
+    server.static = build_static(server.web_dir)
     server.allowed_hosts = {
         f"{name}:{server.server_port}" for name in ("localhost", "127.0.0.1", "[::1]")
     }
