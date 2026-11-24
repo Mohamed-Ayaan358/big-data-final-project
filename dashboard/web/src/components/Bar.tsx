@@ -9,7 +9,7 @@ type BarSegment = {
   end: number;
 };
 
-/** Place YES cost (blue), NO cost (amber), and the remaining gap (green). */
+/** Place YES cost (white), NO cost (blue), and the remaining gap (green). */
 function buildPriceSegments(yes: number | null, no: number | null): BarSegment[] {
   const yesCost = Math.min(yes ?? 0, 100);
   const noCost = no ?? 0;

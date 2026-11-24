@@ -12,10 +12,10 @@
 @layer base {
   /* Edit the dashboard palette here; bars and Tailwind colour classes share it. */
   :root {
-    --color-yes: #60A5FA;
-    --color-no: #FBBF24;
+    --color-yes: #ECEDEF;
+    --color-no: #4C8DFF;
     --color-gap: #3DE6A1;
-    --color-cost: #F87171;
+    --color-cost: #B4543F;
     --color-stale: #94A3B8;
   }
   body { font-family: 'Barlow', sans-serif; background: #000; color: #fff; }
