@@ -9,6 +9,8 @@ import socket
 import sys
 import tempfile
 import threading
+import time
+import types
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,33 +24,32 @@ import server  # noqa: E402
 
 UTC = timezone.utc
 STATIC = Path(__file__).resolve().parent / "static"
-SECTIONS = {
-    "nba-2027": {"section": "Sports", "subsection": "Basketball", "title": "2027 NBA",
-                 "kalshi_event_ticker": "KXNBA-27", "polymarket_event_slug": "nba-2027"},
-    "pres-2028": {"section": "Politics", "subsection": "Elections", "title": "2028 president",
-                  "kalshi_event_ticker": "KXPRES-28", "polymarket_event_slug": "pres-2028"},
-}
-HISTORY_LINES = [
-    {"exchange": "kalshi", "contract_id": "KX-1", "bid": 0.14, "ask": 0.15, "fetched_at": "2026-11-23T10:00:00+00:00", "outcome": "YES", "schema_version": 1},
-    {"exchange": "kalshi", "contract_id": "KX-1", "bid": 0.16, "ask": 0.17, "fetched_at": "2026-11-23T10:05:00+00:00", "outcome": "YES", "schema_version": 1},
-    {"exchange": "polymarket", "contract_id": "0xabc", "bid": 0.15, "ask": 0.16, "fetched_at": "2026-11-23T10:06:00+00:00", "outcome": "YES", "schema_version": 1},
-]
+REPO = Path(__file__).resolve().parents[1]
 
 
-def write_fixture(data_dir, events_file):
-    """Writes every source the server reads: Spark-style directory, plain file, JSON Lines with a bad line."""
+def write_dataset(path, table):
+    """Spark writes a directory of part files plus _SUCCESS; the server must read that shape."""
+    path.mkdir(parents=True)
+    (path / "_SUCCESS").write_text("")
+    pq.write_table(table, path / "part-00000.parquet")
+
+
+def write_fixture(data_dir):
     latest = data_dir / "latest-quotes"
     latest.mkdir(parents=True)
-    matches_dir = data_dir / "quote_matches.parquet"
-    matches_dir.mkdir()
-    (matches_dir / "_SUCCESS").write_text("")
-    pq.write_table(pa.table({
+    write_dataset(data_dir / "matched_events.parquet", pa.table({
+        "kalshi_event_id": ["KXNBA-27", "KXPRES-28"], "kalshi_title": ["2027 NBA", "2028 president"],
+        "polymarket_event_id": ["nba-2027", "pres-2028"], "polymarket_title": ["NBA 2027", "President 2028"],
+        "cosine_similarity": [0.93, 0.61], "review_status": ["needs_review", "needs_review"],
+        "embedding": [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]],  # Must never reach the API.
+    }))
+    write_dataset(data_dir / "matched_markets.parquet", pa.table({
         "match_id": ["m1", "m2"], "kalshi_title": ["NBA OKC", "NBA BOS"],
         "polymarket_title": ["OKC wins", "BOS wins"], "kalshi_yes_label": ["OKC", "BOS"],
         "polymarket_yes_label": ["OKC", "BOS"], "kalshi_contract_id": ["KX-1", "KX-2"],
         "polymarket_contract_id": ["0xabc", "0xdef"], "cosine_similarity": [0.95, 0.91],
         "status": ["needs_review", "needs_review"],
-    }), matches_dir / "part-00000.parquet")
+    }))
     fetched = [datetime(2026, 11, 23, 10, 0, tzinfo=UTC), datetime(2026, 11, 23, 10, 1, tzinfo=UTC)]
     pq.write_table(pa.table({
         "exchange": ["kalshi", "polymarket"], "contract_id": ["KX-1", "0xabc"],
@@ -67,15 +68,11 @@ def write_fixture(data_dir, events_file):
         "gross_profit_at_top_size": [0.05, None], "recent_snapshot": [True, False],
         "is_candidate": [True, False], "quote_error": [None, None],
     }), latest / "comparisons.parquet")
-    lines = [json.dumps(record) for record in HISTORY_LINES]
-    lines.insert(1, "{this line is not json")
-    (data_dir / "kafka-quotes.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    events_file.write_text(json.dumps(SECTIONS), encoding="utf-8")
 
 
 @contextlib.contextmanager
-def running(data_dir, events_file):
-    srv = server.make_server("127.0.0.1", 0, data_dir, events_file)
+def running(data_dir, live=None):
+    srv = server.make_server("127.0.0.1", 0, data_dir, live)
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
     thread.start()
     try:
@@ -85,15 +82,30 @@ def running(data_dir, events_file):
         srv.server_close()
 
 
+def http_get(port, path, host=None):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    conn.request("GET", path, headers={"Host": f"127.0.0.1:{port}" if host is None else host})
+    response = conn.getresponse()
+    body = response.read()
+    conn.close()
+    return response.status, response.headers, body
+
+
+def tracker_message(candidate, poly_yes=None, poly_no=None, kalshi_yes=None, kalshi_no=None, ts=1767000000.0):
+    def venue(yes, no):
+        return {"yes_buy": yes, "no_buy": no, "ts": ts}
+    return json.dumps({"candidate": candidate, "partition": 0, "ts": ts, "source": "polymarket",
+                       "polymarket": venue(poly_yes, poly_no), "kalshi": venue(kalshi_yes, kalshi_no)}).encode()
+
+
 class DashboardTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.root = Path(cls.tmp.name)
         cls.data = cls.root / "data"
-        cls.events = cls.root / "sections.json"
-        write_fixture(cls.data, cls.events)
-        cls.ctx = running(cls.data, cls.events)
+        write_fixture(cls.data)
+        cls.ctx = running(cls.data)
         cls.srv = cls.ctx.__enter__()
         cls.port = cls.srv.server_port
 
@@ -188,7 +200,7 @@ class DashboardTest(unittest.TestCase):
             self.assertNotIn(b"def ", body)
 
     def test_errors_do_not_leak_paths(self):
-        status, _, body = self.get("/api/history?limit=abc")
+        status, _, body = self.get("/api/live/history")
         self.assertEqual(status, 400)
         self.assertNotIn(str(self.root).encode(), body)
         self.assertNotIn(b"Traceback", body)
@@ -219,6 +231,14 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertIn("error", body)
 
+    def test_old_history_endpoint_is_gone(self):
+        status, body = self.get_json("/api/history?limit=5")
+        self.assertEqual(status, 404)
+        self.assertIn("error", body)
+
+    def test_default_data_dir_is_prod_data(self):
+        self.assertEqual(server.DEFAULT_DATA_DIR, REPO / "prod" / "data")
+
     # Data
 
     def test_summary_counts_and_candidates(self):
@@ -229,19 +249,22 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(sources["matches"]["rows"], 2)
         self.assertEqual(sources["quotes"]["rows"], 2)
         self.assertEqual(sources["comparisons"]["rows"], 2)
-        self.assertEqual(sources["history"]["rows"], 4)  # summary counts non-blank lines, malformed included (shortcut)
+        self.assertNotIn("history", sources)
         for name, info in sources.items():
             self.assertTrue(info["available"], name)
             self.assertTrue(info["modified_at"].endswith("+00:00"), name)
         self.assertEqual(body["candidates"], 1)
         self.assertEqual(body["errors"], 0)
+        self.assertFalse(body["live"]["available"])  # Live feed is off in this fixture.
 
-    def test_events_from_sections_file(self):
+    def test_events_from_matched_events_without_embeddings(self):
         status, body = self.get_json("/api/events")
         self.assertEqual(status, 200)
         self.assertTrue(body["available"])
-        keys = {row["event_key"] for row in body["rows"]}
-        self.assertEqual(keys, {"nba-2027", "pres-2028"})
+        self.assertEqual(body["total"], 2)
+        self.assertEqual({row["kalshi_event_id"] for row in body["rows"]}, {"KXNBA-27", "KXPRES-28"})
+        for row in body["rows"]:
+            self.assertNotIn("embedding", row)
 
     def test_matches_read_from_spark_directory(self):
         status, body = self.get_json("/api/matches")
@@ -265,48 +288,34 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(body["rows"][0]["is_candidate"], True)
         self.assertIsNone(body["rows"][1]["buy_no_ask"])
 
-    def test_history_skips_malformed_and_defaults(self):
-        status, body = self.get_json("/api/history")
+    def test_live_disabled_reports_unavailable(self):
+        status, body = self.get_json("/api/live")
         self.assertEqual(status, 200)
-        self.assertEqual(body["total"], 3)
-        self.assertEqual([r["contract_id"] for r in body["rows"]], ["KX-1", "KX-1", "0xabc"])
-
-    def test_history_limit_last_n_and_clamping(self):
-        _, body = self.get_json("/api/history?limit=1")
-        self.assertEqual(len(body["rows"]), 1)
-        self.assertEqual(body["rows"][0]["contract_id"], "0xabc")  # newest record
-        _, body = self.get_json("/api/history?limit=0")
-        self.assertEqual(len(body["rows"]), 1)
-        _, body = self.get_json("/api/history?limit=-5")
-        self.assertEqual(len(body["rows"]), 1)
-        status, body = self.get_json("/api/history?limit=999999")
-        self.assertEqual(status, 200)
-        self.assertEqual(len(body["rows"]), 3)
-
-    def test_history_non_int_limit_is_400(self):
-        status, body = self.get_json("/api/history?limit=abc")
-        self.assertEqual(status, 400)
-        self.assertEqual(body["error"], "limit must be an integer")
+        self.assertFalse(body["available"])
+        self.assertFalse(body["connected"])
+        self.assertEqual(body["state"], "disabled")
+        self.assertEqual(body["rows"], [])
+        self.assertIsNone(body["topic"])
 
 
 class MissingAndBrokenDataTest(unittest.TestCase):
     def test_empty_data_dir_is_not_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            with running(root / "empty", root / "missing.json") as srv:
+            with running(Path(tmp) / "empty") as srv:
                 conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
                 for path in ("/api/summary", "/api/events", "/api/matches", "/api/quotes",
-                             "/api/comparisons", "/api/history"):
+                             "/api/comparisons", "/api/live"):
                     conn.request("GET", path, headers={"Host": f"localhost:{srv.server_port}"})
                     response = conn.getresponse()
                     body = json.loads(response.read())
                     self.assertEqual(response.status, 200, path)
-                    if path != "/api/summary":
-                        self.assertFalse(body["available"], path)
-                        self.assertEqual(body["rows"], [], path)
-                    else:
+                    if path == "/api/summary":
                         self.assertEqual(body["errors"], 0)
                         self.assertEqual(body["candidates"], 0)
+                        self.assertFalse(body["live"]["available"])
+                    else:
+                        self.assertFalse(body["available"], path)
+                        self.assertEqual(body["rows"], [], path)
                 conn.close()
 
     def test_corrupt_file_reports_error_without_details(self):
@@ -314,7 +323,7 @@ class MissingAndBrokenDataTest(unittest.TestCase):
             root = Path(tmp)
             (root / "latest-quotes").mkdir(parents=True)
             (root / "latest-quotes" / "quotes.parquet").write_bytes(b"not parquet")
-            with running(root, root / "missing.json") as srv:
+            with running(root) as srv:
                 conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
                 conn.request("GET", "/api/quotes", headers={"Host": f"127.0.0.1:{srv.server_port}"})
                 response = conn.getresponse()
@@ -329,24 +338,18 @@ class MissingAndBrokenDataTest(unittest.TestCase):
                 self.assertNotIn(tmp.encode(), raw)
                 self.assertEqual(summary_body["errors"], 1)
 
-    def test_deep_nesting_and_nested_values_do_not_break_history(self):
+    def test_embedding_only_file_drops_nested_columns(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            good = json.dumps(HISTORY_LINES[0])
-            lines = [good, "[" * 100000, json.dumps({"exchange": "kalshi", "contract_id": "X", "bid": {"nested": 1}}),
-                     json.dumps(HISTORY_LINES[2])]
-            (root / "kafka-quotes.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
-            with running(root, root / "missing.json") as srv:
-                conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=10)
-                conn.request("GET", "/api/history", headers={"Host": f"localhost:{srv.server_port}"})
+            (root / "latest-quotes").mkdir(parents=True)
+            pq.write_table(pa.table({"n": [1], "embedding": [[0.5, 0.25]], "meta": [{"a": 1}]}),
+                           root / "matched_events.parquet")
+            with running(root) as srv:
+                conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
+                conn.request("GET", "/api/events", headers={"Host": f"localhost:{srv.server_port}"})
                 body = json.loads(conn.getresponse().read())
-                conn.request("GET", "/api/summary", headers={"Host": f"localhost:{srv.server_port}"})
-                summary_body = json.loads(conn.getresponse().read())
                 conn.close()
-                self.assertTrue(body["available"])
-                self.assertFalse(body["error"])
-                self.assertEqual([r["contract_id"] for r in body["rows"]], ["KX-1", "0xabc"])
-                self.assertEqual(summary_body["errors"], 0)
+                self.assertEqual(body["rows"], [{"n": 1}])
 
     def test_row_cap_keeps_best_spreads(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -355,7 +358,7 @@ class MissingAndBrokenDataTest(unittest.TestCase):
             spreads = [0.01, 0.09, None, 0.05, 0.02, 0.07]
             pq.write_table(pa.table({"spread_after_buffer": spreads, "n": list(range(len(spreads)))}),
                            root / "latest-quotes" / "comparisons.parquet")
-            with running(root, root / "missing.json") as srv, mock.patch.object(server, "ROW_CAP", 3):
+            with running(root) as srv, mock.patch.object(server, "ROW_CAP", 3):
                 conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
                 conn.request("GET", "/api/comparisons", headers={"Host": f"localhost:{srv.server_port}"})
                 body = json.loads(conn.getresponse().read())
@@ -370,13 +373,269 @@ class MissingAndBrokenDataTest(unittest.TestCase):
             count = 10001
             pq.write_table(pa.table({"is_candidate": [True] * count, "n": list(range(count))}),
                            root / "latest-quotes" / "comparisons.parquet")
-            with running(root, root / "missing.json") as srv:
+            with running(root) as srv:
                 conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
                 conn.request("GET", "/api/comparisons", headers={"Host": f"localhost:{srv.server_port}"})
                 body = json.loads(conn.getresponse().read())
                 conn.close()
                 self.assertEqual(body["total"], 10001)
                 self.assertEqual(len(body["rows"]), 10000)
+
+
+class LiveFeedTest(unittest.TestCase):
+    """Validation and state run through ingest(); no broker needed."""
+
+    def setUp(self):
+        self.feed = server.LiveFeed("pres2028")
+
+    def test_valid_message_computes_spreads(self):
+        now = 1767000100.0
+        self.assertTrue(self.feed.ingest(tracker_message("Vance", poly_yes=0.40, poly_no=0.70,
+                                                          kalshi_yes=0.45, kalshi_no=0.55, ts=now - 5)))
+        row = self.feed.status(now=now)["rows"][0]
+        self.assertEqual(row["candidate"], "Vance")
+        self.assertAlmostEqual(row["yes_poly_no_kalshi"], 0.05)   # 1 - (0.40 + 0.55)
+        self.assertAlmostEqual(row["yes_kalshi_no_poly"], -0.15)  # 1 - (0.45 + 0.70)
+        self.assertAlmostEqual(row["poly_internal"], -0.10)       # 1 - (0.40 + 0.70)
+        self.assertAlmostEqual(row["best_spread"], 0.05)
+        self.assertTrue(row["is_candidate"])
+        self.assertNotIn("source", row)  # Only whitelisted fields are kept.
+
+    def test_fresh_positive_spread_is_candidate(self):
+        now = 1767000100.0
+        self.feed.ingest(tracker_message("Vance", poly_yes=0.40, poly_no=0.70, kalshi_yes=0.45, kalshi_no=0.55,
+                                         ts=now - 5))
+        row = self.feed.status(now=now)["rows"][0]
+        self.assertTrue(row["is_candidate"])
+        self.assertFalse(row["stale"])
+        self.assertAlmostEqual(row["best_leg_age_seconds"], 5)
+
+    def test_future_timestamp_is_stale_not_candidate(self):
+        now = 1767000100.0
+        self.feed.ingest(tracker_message("Vance", poly_yes=0.40, poly_no=0.70, kalshi_yes=0.45, kalshi_no=0.55,
+                                         ts=now + 1e6))
+        row = self.feed.status(now=now)["rows"][0]
+        self.assertTrue(row["stale"])
+        self.assertFalse(row["is_candidate"])
+
+    def test_huge_timestamp_is_rejected_and_status_survives_extremes(self):
+        huge = b'{"candidate": "X", "ts": ' + b"1" * 400 + b"}"  # Parses as an int, so the size limit must catch it.
+        self.assertFalse(self.feed.ingest(huge))
+        self.assertTrue(self.feed.ingest(tracker_message("Far", poly_yes=0.4, kalshi_no=0.5, ts=9.9e11)))
+        self.assertTrue(self.feed.ingest(tracker_message("Past", poly_yes=0.4, kalshi_no=0.5, ts=-9.9e11)))
+        self.feed.status(now=1767000100.0)
+        self.feed.status()  # Must not raise.
+
+    def test_candidate_cap_warns_once(self):
+        with mock.patch.object(server, "MAX_LIVE_CANDIDATES", 1):
+            self.feed.ingest(tracker_message("A", poly_yes=0.4))
+            with self.assertLogs("dashboard", level="WARNING") as logs:
+                for name in ("B", "C", "D"):
+                    self.assertFalse(self.feed.ingest(tracker_message(name, poly_yes=0.4)))
+        self.assertEqual(len(logs.output), 1)
+
+    def test_old_legs_make_spread_stale_not_candidate(self):
+        now = 1767000100.0
+        self.feed.ingest(tracker_message("Vance", poly_yes=0.40, poly_no=0.70, kalshi_yes=0.45, kalshi_no=0.55,
+                                         ts=now - 600))
+        row = self.feed.status(now=now)["rows"][0]
+        self.assertAlmostEqual(row["best_spread"], 0.05)  # The number is still shown.
+        self.assertTrue(row["stale"])
+        self.assertFalse(row["is_candidate"])
+        self.assertAlmostEqual(row["best_leg_age_seconds"], 600)
+
+    def test_unknown_leg_timestamp_is_stale(self):
+        now = 1767000100.0
+        self.feed.ingest(tracker_message("Vance", poly_yes=0.40, poly_no=0.70, kalshi_yes=0.45, kalshi_no=0.55,
+                                         ts=None))
+        row = self.feed.status(now=now)["rows"][0]
+        self.assertIsNone(row["best_leg_age_seconds"])
+        self.assertTrue(row["stale"])
+        self.assertFalse(row["is_candidate"])
+
+    def test_null_prices_give_null_spreads(self):
+        self.feed.ingest(tracker_message("Newsom", poly_yes=0.5, poly_no=None))
+        row = self.feed.status()["rows"][0]
+        self.assertIsNone(row["kalshi"]["yes_buy"])
+        self.assertIsNone(row["poly_internal"])
+        self.assertIsNone(row["best_spread"])
+        self.assertFalse(row["is_candidate"])
+
+    def test_rows_sorted_best_spread_first_nulls_last(self):
+        self.feed.ingest(tracker_message("Low", poly_yes=0.6, poly_no=0.6, kalshi_yes=0.6, kalshi_no=0.6))
+        self.feed.ingest(tracker_message("Empty"))
+        self.feed.ingest(tracker_message("High", poly_yes=0.3, poly_no=0.3, kalshi_yes=0.3, kalshi_no=0.3))
+        names = [row["candidate"] for row in self.feed.status()["rows"]]
+        self.assertEqual(names, ["High", "Low", "Empty"])
+
+    def test_bad_messages_are_rejected(self):
+        bad = {
+            "oversize": b"{" + b" " * (64 * 1024) + b"}",
+            "non-json": b"not json",
+            "deep nesting": ("[" * 20000 + "]" * 20000).encode(),  # Under 64 KB, so the parser must reject it.
+            "not an object": b"[1, 2]",
+            "price 1.5": tracker_message("X", poly_yes=1.5, poly_no=0.5),
+            "price NaN": b'{"candidate": "X", "polymarket": {"yes_buy": NaN, "no_buy": 0.5}}',
+            "price string": tracker_message("X").replace(b"null", b'"0.4"', 1),
+            "price bool": b'{"candidate": "X", "polymarket": {"yes_buy": true, "no_buy": 0.5}}',
+            "candidate 500 chars": tracker_message("c" * 500, poly_yes=0.4),
+            "candidate missing": b'{"polymarket": {"yes_buy": 0.4}}',
+            "venue not a dict": b'{"candidate": "X", "polymarket": 5}',
+            "venue null": b'{"candidate": "X", "kalshi": null}',
+            "ts string": b'{"candidate": "X", "ts": "now"}',
+        }
+        for label, payload in bad.items():
+            with self.subTest(label):
+                self.assertFalse(self.feed.ingest(payload))
+        self.assertEqual(self.feed.status()["rows"], [])
+
+    def test_candidate_cap_ignores_new_names_only(self):
+        with mock.patch.object(server, "MAX_LIVE_CANDIDATES", 2):
+            self.feed.ingest(tracker_message("A", poly_yes=0.4))
+            self.feed.ingest(tracker_message("B", poly_yes=0.4))
+            self.assertFalse(self.feed.ingest(tracker_message("C", poly_yes=0.4)))
+            self.assertTrue(self.feed.ingest(tracker_message("A", poly_yes=0.5)))  # Known names still update.
+        self.assertEqual(sorted(row["candidate"] for row in self.feed.status()["rows"]), ["A", "B"])
+
+    def test_history_is_capped_per_candidate(self):
+        with mock.patch.object(server, "LIVE_POINTS", 3):
+            feed = server.LiveFeed("t")
+            for step in range(5):
+                feed.ingest(tracker_message("A", poly_yes=0.1 * step, ts=1767000000.0 + step))
+        points = feed.history("A")
+        self.assertEqual(len(points), 3)
+        self.assertEqual(points[-1]["ts"], 1767000004.0)
+        self.assertEqual(set(points[0]), {"ts", "poly_yes", "poly_no", "kalshi_yes", "kalshi_no"})
+        self.assertEqual(feed.history("unknown"), [])
+
+    def test_consumer_without_confluent_reports_fixed_reason(self):
+        with mock.patch.dict(sys.modules, {"confluent_kafka": None}):
+            server.run_consumer(self.feed, "localhost:9092", "pres2028")
+        status = self.feed.status()
+        self.assertFalse(status["available"])
+        self.assertEqual(status["reason"], "confluent-kafka not installed")
+        self.assertTrue(status["error"])
+
+    def test_consumer_ingests_and_backs_off_on_errors(self):
+        good = tracker_message("Vance", poly_yes=0.4, poly_no=0.6, ts=time.time())
+
+        class StopLoop(BaseException):  # Not an Exception, so the consumer loop does not swallow it.
+            pass
+
+        class FakeMessage:
+            def __init__(self, value=None, error=None):
+                self._value, self._error = value, error
+
+            def error(self):
+                return self._error
+
+            def value(self):
+                return self._value
+
+        class FakeConsumer:
+            created = []
+
+            def __init__(self, conf):
+                self.conf, self.polls = conf, 0
+                FakeConsumer.created.append(self)
+
+            def subscribe(self, topics):
+                self.topics = topics
+
+            def list_topics(self, topic=None, timeout=-1):
+                # The first consumer's metadata request fails, as with an unreachable broker.
+                if len(FakeConsumer.created) == 1:
+                    raise OSError("broker down")
+
+            def poll(self, timeout):
+                self.polls += 1
+                if self.polls == 1:
+                    return FakeMessage(value=good)
+                raise StopLoop()
+
+            def close(self):
+                # The first consumer also fails to close; the loop must keep going anyway.
+                if len(FakeConsumer.created) == 1:
+                    raise RuntimeError("close failed")
+
+        fake = types.SimpleNamespace(Consumer=FakeConsumer, KafkaError=types.SimpleNamespace(_PARTITION_EOF=-191))
+        self.feed.ingest(tracker_message("Old", poly_yes=0.4, ts=time.time()))  # Must be cleared on connect.
+        with mock.patch.dict(sys.modules, {"confluent_kafka": fake}), \
+                mock.patch.object(server.time, "sleep") as sleep:
+            with self.assertRaises(StopLoop):
+                server.run_consumer(self.feed, "localhost:9092", "pres2028")
+        sleep.assert_called_once_with(1)
+        self.assertEqual(len(FakeConsumer.created), 2)
+        second = FakeConsumer.created[1]
+        self.assertEqual(second.topics, ["pres2028"])
+        self.assertTrue(second.conf["group.id"].startswith("dashboard-"))
+        self.assertEqual(second.conf["auto.offset.reset"], "earliest")
+        self.assertIs(second.conf["enable.auto.commit"], False)
+        self.assertEqual([row["candidate"] for row in self.feed.status()["rows"]], ["Vance"])
+        self.assertEqual(self.feed.status()["state"], "connected")
+
+
+class LiveHttpTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.feed = server.LiveFeed("pres2028")
+        now = time.time()
+        cls.feed.ingest(tracker_message("Vance", poly_yes=0.40, poly_no=0.70, kalshi_yes=0.45, kalshi_no=0.55,
+                                        ts=now))
+        cls.feed.ingest(tracker_message("Newsom", poly_yes=0.50, poly_no=0.50, kalshi_yes=0.52, kalshi_no=0.49,
+                                        ts=now))
+        cls.ctx = running(Path(cls.tmp.name), live=cls.feed)
+        cls.srv = cls.ctx.__enter__()
+        cls.port = cls.srv.server_port
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.ctx.__exit__(None, None, None)
+        cls.tmp.cleanup()
+
+    def get_json(self, path):
+        status, _, body = http_get(self.port, path)
+        return status, json.loads(body)
+
+    def test_api_live_rows_and_topic(self):
+        status, body = self.get_json("/api/live")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["available"])
+        self.assertEqual(body["topic"], "pres2028")
+        self.assertEqual([row["candidate"] for row in body["rows"]], ["Vance", "Newsom"])
+        self.assertTrue(body["rows"][0]["is_candidate"])
+        self.assertTrue(body["last_message_at"].endswith("+00:00"))
+
+    def test_api_summary_has_live_entry(self):
+        _, body = self.get_json("/api/summary")
+        self.assertEqual(body["live"]["available"], True)
+        self.assertEqual(body["live"]["rows"], 2)
+        self.assertEqual(body["live"]["state"], "connecting")  # Enabled, but no consumer has connected yet.
+        self.assertFalse(body["live"]["error"])
+
+    def test_live_history_points(self):
+        status, body = self.get_json("/api/live/history?candidate=Vance")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body["rows"]), 1)
+        self.assertEqual(body["rows"][0]["poly_yes"], 0.4)
+        self.assertEqual(body["rows"][0]["kalshi_no"], 0.55)
+
+    def test_live_history_unknown_candidate_is_empty(self):
+        status, body = self.get_json("/api/live/history?candidate=Nobody")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"rows": []})
+
+    def test_live_history_validates_candidate(self):
+        for path in ("/api/live/history", "/api/live/history?candidate=", "/api/live/history?candidate=" + "x" * 201):
+            status, body = self.get_json(path)
+            self.assertEqual(status, 400, path)
+            self.assertIn("error", body)
+
+    def test_live_history_does_not_echo_candidate(self):
+        status, _, body = http_get(self.port, "/api/live/history?candidate=%3Cscript%3E")
+        self.assertEqual(status, 200)
+        self.assertNotIn(b"script", body)
 
 
 if __name__ == "__main__":

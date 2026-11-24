@@ -41,6 +41,20 @@ python3 prod/markets.py
 The last command runs `python3 quotes.py` inside `prod/`. From the repository
 root, `python3 prod/quotes.py` runs the same script.
 
+## Dashboard
+
+Each stage also saves its output to `prod/data/`. A local, read-only
+[dashboard](dashboard/README.md) shows those results in a browser at
+`http://localhost:8050`:
+
+```bash
+python -m pip install -r dashboard/requirements.txt
+python dashboard/server.py
+```
+
+Add `--kafka-broker localhost:9092 --live-topic <topic>` to show live prices
+from [market_tracker.py](streaming/websockets/market_tracker.py).
+
 ## What each stage does
 
 ### 1. Discover matching events

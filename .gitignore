@@ -3,3 +3,6 @@ __pycache__/
 .env
 Cleanup/data/
 **/.ipynb_checkpoints/
+*.pem
+prod/data/
+.env.*

@@ -14,6 +14,8 @@
   --err-fg: #b42318;
   --bid: #0969da;
   --ask: #cf222e;
+  --poly: #8250df;
+  --kalshi: #bf3989;
   --badge-fresh: #1a7f37;
   --badge-stale: #8a4600;
 }
@@ -35,6 +37,8 @@
     --err-fg: #ff7b72;
     --bid: #58a6ff;
     --ask: #ff7b72;
+    --poly: #d2a8ff;
+    --kalshi: #f778ba;
     --badge-fresh: #3fb950;
     --badge-stale: #f0b165;
   }
@@ -56,6 +60,8 @@
   --err-fg: #ff7b72;
   --bid: #58a6ff;
   --ask: #ff7b72;
+  --poly: #d2a8ff;
+  --kalshi: #f778ba;
   --badge-fresh: #3fb950;
   --badge-stale: #f0b165;
 }
@@ -128,7 +134,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 16px;
 }
 
@@ -206,13 +212,15 @@ tr.warning td { background: var(--warn-bg); color: var(--warn-fg); }
 #chart .axis { stroke: var(--line); stroke-width: 1; }
 #chart .tick { fill: var(--muted); font-size: 12px; }
 #chart polyline { fill: none; stroke-width: 2; }
-#chart polyline.bid { stroke: var(--bid); }
-#chart polyline.ask { stroke: var(--ask); }
+#chart polyline.poly { stroke: var(--poly); }
+#chart polyline.kalshi { stroke: var(--kalshi); }
 
 .legend { margin: 6px 0 0; }
 .swatch { display: inline-block; width: 14px; height: 3px; margin: 0 4px 2px 8px; vertical-align: middle; }
-.swatch.bid { background: var(--bid); }
-.swatch.ask { background: var(--ask); }
+.swatch.poly { background: var(--poly); }
+.swatch.kalshi { background: var(--kalshi); }
+
+#live-badge { font-size: 0.8rem; font-weight: normal; vertical-align: middle; }
 
 @media (max-width: 800px) {
   .pipeline { grid-template-columns: 1fr 1fr; }

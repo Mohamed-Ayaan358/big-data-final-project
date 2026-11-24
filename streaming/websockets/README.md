@@ -63,14 +63,12 @@ python market_tracker.py pres2028 \
 
 ## Kalshi credentials
 
-Edit the constants at the top of `market_tracker.py`:
+Set these environment variables (never put the key or its path in the source):
 
-```python
-KALSHI_KEY_ID = "your-key-id"                    # your API key ID
-KALSHI_PRIVATE_KEY_PATH = "kalshi_private.pem"   # path to your RSA private key
-```
+- `KALSHI_KEY_ID`: your API key ID
+- `KALSHI_PRIVATE_KEY_PATH`: path to your RSA private key (default `kalshi_private.pem`)
 
-Leaving `KALSHI_KEY_ID` as `"your-key-id"` runs the tracker with Kalshi disabled.
+For example, in PowerShell: `$env:KALSHI_KEY_ID = "..."`. Leaving `KALSHI_KEY_ID` unset runs the tracker with Kalshi disabled.
 
 ## Message format
 

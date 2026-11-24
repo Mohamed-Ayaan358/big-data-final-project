@@ -1,6 +1,6 @@
 # Dashboard
 
-Read-only local dashboard over the files the pipeline already writes. It never calls exchange APIs, runs pipeline scripts, or writes data.
+Read-only local dashboard over the files the pipeline writes, plus an optional live feed from the WebSocket tracker. It never calls exchange APIs, runs pipeline scripts, or writes data.
 
 ## Install and run
 
@@ -10,13 +10,42 @@ python dashboard/server.py                 # http://localhost:8050
 python dashboard/server.py --data-dir path/to/data --port 8080
 ```
 
-Default data directory: `Cleanup/data`. Missing files show as "no data yet", not errors.
+To show live prices, install `confluent-kafka` and pass the broker and the topic the tracker writes to:
+
+```bash
+python -m pip install confluent-kafka
+python dashboard/server.py --kafka-broker localhost:9092 --live-topic pres2028
+python streaming/websockets/market_tracker.py pres2028 "slug-vance,slug-newsom" "-,-" "Vance,Newsom"
+```
+
+Both flags are required. Without them the live feed stays off. Without `confluent-kafka` the server still runs and reports the live feed as disabled.
+
+Default data directory: `prod/data`. Missing files show as "no data yet", not errors.
 
 ## What it shows
 
-- Pipeline strip: events, matches, quotes, and opportunities, with row counts and freshness.
+- Pipeline strip: events, markets, quotes, opportunities, and the live feed, with row counts and freshness.
+- Live prices: best ask per candidate on each venue, the three spreads, and the age of the last update. Candidates with a positive best spread are highlighted.
 - Opportunities: directional comparisons sorted by spread, with candidate, similarity, and text filters.
-- Quotes, contract history (bid/ask chart from Kafka), and the events list.
+- Quotes, the matched events, and a history chart of Polymarket and Kalshi YES prices for a selected candidate.
+
+| Source | File | Written by |
+|---|---|---|
+| Events | `prod/data/matched_events.parquet` | `prod/events.py` |
+| Markets | `prod/data/matched_markets.parquet` | `prod/markets.py` |
+| Quotes | `prod/data/latest-quotes/quotes.parquet` | `prod/quotes.py` |
+| Opportunities | `prod/data/latest-quotes/comparisons.parquet` | `prod/quotes.py` |
+| Live prices | Kafka topic from `--live-topic` | `streaming/websockets/market_tracker.py` |
+
+Parquet sources may be Spark directories. List and map columns (such as embeddings) are not shown.
+
+## Live feed
+
+- One background thread consumes the topic with a fresh consumer group and reads from the earliest offset.
+- Every message is untrusted. It must be at most 64 KB, valid JSON, and have a candidate name of 1 to 200 characters. Each price must be a finite number from 0 to 1, or null. Any other message is dropped.
+- The server keeps the latest state for up to 500 candidates and the last 500 points per candidate, in memory only. A restart clears it.
+- Spreads are computed on the server and are gross: fees are excluded, and NO asks are implied from YES bids.
+- A row is `stale` when the oldest venue timestamp behind its best spread is more than 120 s old, or unknown. Stale rows are never flagged as candidates. The tracker sends only on price change, so quiet markets show as stale.
 
 ## Security notes
 
@@ -24,6 +53,7 @@ Default data directory: `Cleanup/data`. Missing files show as "no data yet", not
 - Only `localhost`, `127.0.0.1`, and `[::1]` (with the port) are accepted in the Host header.
 - Strict Content-Security-Policy, no CORS headers, and `no-store` caching on API responses.
 - Only GET is served. Static files come from a fixed list, so no URL can read other paths.
-- Errors return a generic message; details go to the server log only.
+- The only outbound connection is the optional local Kafka consumer, and only when both live flags are set.
+- Tracker data is rendered with `textContent` only. Errors return a generic message; details go to the server log only.
 
 Tests: `python -m unittest dashboard/test_server.py -v` from the repo root.

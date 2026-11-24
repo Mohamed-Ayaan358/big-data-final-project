@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import base64
 import json
+import os
 import sys
 import time
 
@@ -13,9 +14,9 @@ from confluent_kafka.admin import AdminClient, NewPartitions, NewTopic
 # ---------- config ----------
 BOOTSTRAP = "localhost:9092"
 
-# Placeholders: leave as-is to run with Kalshi disabled
-KALSHI_KEY_ID = "your-key-id"
-KALSHI_PRIVATE_KEY_PATH = "kalshi_private.pem"
+# Placeholders: leave the env vars unset to run with Kalshi disabled
+KALSHI_KEY_ID = os.environ.get("KALSHI_KEY_ID", "your-key-id")
+KALSHI_PRIVATE_KEY_PATH = os.environ.get("KALSHI_PRIVATE_KEY_PATH", "kalshi_private.pem")
 KALSHI_PLACEHOLDER_KEY = "your-key-id"
 
 KALSHI_REST = "https://api.elections.kalshi.com/trade-api/v2"

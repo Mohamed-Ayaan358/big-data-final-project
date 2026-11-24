@@ -9,7 +9,7 @@ const ENDPOINTS = {
   matches: "/api/matches",
   quotes: "/api/quotes",
   comparisons: "/api/comparisons",
-  history: "/api/history?limit=5000",
+  live: "/api/live",
 };
 const state = {};
 
@@ -39,7 +39,6 @@ const titleCase = (text) => {
   const str = String(text ?? "");
   return str ? str.charAt(0).toUpperCase() + str.slice(1) : "—";
 };
-const keyOf = (row) => `${row.exchange}:${row.contract_id}`;
 
 function ago(iso) {
   if (!iso) return "";
@@ -48,6 +47,13 @@ function ago(iso) {
   if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
   if (seconds < 86400) return `${Math.round(seconds / 3600)} h ago`;
   return `${Math.round(seconds / 86400)} d ago`;
+}
+
+// Live rows carry tracker timestamps in epoch seconds.
+function ageOfEpoch(seconds) {
+  if (seconds == null) return "—";
+  const date = new Date(seconds * 1000);
+  return Number.isNaN(date.getTime()) ? "—" : ago(date.toISOString());
 }
 
 async function getJson(path) {
@@ -76,9 +82,20 @@ async function loadAndRender() {
     if (result.status === "fulfilled") state[names[index]] = result.value;
     else failed += 1;
   });
+  render(); // Fills the candidate list first, so the history request below knows the selection.
+
+  const key = $("contract").value;
+  if (key) {
+    try {
+      state.history = await getJson(`/api/live/history?candidate=${encodeURIComponent(key)}`);
+      state.historyKey = key;
+    } catch (error) {
+      failed += 1;
+    }
+    renderHistory();
+  }
   setError(failed ? "Some data could not be refreshed. Showing the last good data." : "");
   if (!failed) $("refreshed").textContent = `Last refreshed: ${new Date().toLocaleTimeString()}`;
-  render();
 }
 
 function setError(message) {
@@ -108,7 +125,7 @@ function renderPipeline() {
   const summary = state.summary;
   for (const stage of document.querySelectorAll(".stage")) {
     const source = stage.dataset.source;
-    const info = summary && summary.sources[source];
+    const info = !summary ? null : source === "live" ? summary.live : summary.sources[source];
     const count = stage.querySelector(".count");
     const fresh = stage.querySelector(".fresh");
     const note = stage.querySelector(".note");
@@ -118,13 +135,14 @@ function renderPipeline() {
       note.textContent = "";
       continue;
     }
-    count.textContent = `${num(info.rows, 0)} rows`;
+    count.textContent = `${num(info.rows, 0)} ${source === "live" ? "candidates" : "rows"}`;
     fresh.textContent = info.available ? ago(info.modified_at) : "";
     if (source === "comparisons") {
       const label = summary.candidates === 1 ? "candidate" : "candidates";
       fresh.textContent = `${num(summary.candidates, 0)} ${label} · ${fresh.textContent}`;
     }
-    note.textContent = info.error ? "could not read — see server log" : info.available ? "" : stage.dataset.hint;
+    if (info.state === "connecting") note.textContent = "connecting…";
+    else note.textContent = info.error ? "could not read — see server log" : info.available ? "" : stage.dataset.hint;
   }
 }
 
@@ -135,6 +153,32 @@ function freshBadge(row) {
 
 function contract(title, label) {
   return el("div", "contract", el("div", null, title || "—"), el("div", "label", label || ""));
+}
+
+function renderLive() {
+  const live = state.live;
+  const badge = $("live-badge");
+  const status = live ? live.state : "…";
+  const badgeClass = { connected: "fresh", disconnected: "stale", unavailable: "stale" }[status] || "";
+  badge.textContent = status;
+  badge.className = `badge ${badgeClass}`.trim();
+  drawTable($("live"), [
+    { label: "Candidate", get: (r) => r.candidate },
+    { label: "Poly YES buy", cls: "num", get: (r) => cents(r.polymarket.yes_buy) },
+    { label: "Poly NO buy", cls: "num", get: (r) => cents(r.polymarket.no_buy) },
+    { label: "Kalshi YES buy", cls: "num", get: (r) => cents(r.kalshi.yes_buy) },
+    { label: "Kalshi NO buy", cls: "num", get: (r) => cents(r.kalshi.no_buy) },
+    { label: "Poly YES + Kalshi NO", cls: "num", get: (r) => cents(r.yes_poly_no_kalshi) },
+    { label: "Kalshi YES + Poly NO", cls: "num", get: (r) => cents(r.yes_kalshi_no_poly) },
+    { label: "Poly internal", cls: "num", get: (r) => cents(r.poly_internal) },
+    { label: "Best spread", cls: "num", get: (r) => cents(r.best_spread) },
+    { label: "Last update", get: (r) => ageOfEpoch(r.ts) },
+    { label: "Legs", get: (r) => (r.stale ? el("span", "badge stale", "stale") : el("span", "badge fresh", "fresh")) },
+  ], rowsOf("live"),
+  live && live.available
+    ? "No live prices yet. Waiting for the first message from the tracker."
+    : "Live feed is off. Start the dashboard with --kafka-broker and --live-topic.",
+  (r) => (r.is_candidate ? "candidate" : ""));
 }
 
 function renderOpportunities() {
@@ -163,7 +207,7 @@ function renderOpportunities() {
     { label: "Similarity", cls: "num", get: (r) => num(r.cosine_similarity, 3) },
     { label: "Snapshot", get: freshBadge },
     { label: "Status", get: (r) => r.match_status || "—" },
-  ], shown, "No opportunities yet. Run Cleanup/quotes.py.", (r) => (r.is_candidate ? "candidate" : ""));
+  ], shown, "No opportunities yet. Run prod/quotes.py.", (r) => (r.is_candidate ? "candidate" : ""));
 }
 
 function renderQuotes() {
@@ -176,50 +220,49 @@ function renderQuotes() {
     { label: "Ask size", cls: "num", get: (r) => num(r.ask_size, 2) },
     { label: "Fetched at", get: (r) => when(r.fetched_at) },
     { label: "Error", get: (r) => r.error || "—" },
-  ], rowsOf("quotes"), "No quotes yet. Run Cleanup/quotes.py.", (r) => (r.error ? "warning" : ""));
+  ], rowsOf("quotes"), "No quotes yet. Run prod/quotes.py.", (r) => (r.error ? "warning" : ""));
 }
 
 function renderEvents() {
   drawTable($("events"), [
-    { label: "Event key", get: (r) => r.event_key },
-    { label: "Section", get: (r) => r.section },
-    { label: "Subsection", get: (r) => r.subsection },
-    { label: "Title", get: (r) => r.title },
-    { label: "Kalshi listing", cls: "id", get: (r) => r.kalshi_event_ticker },
-    { label: "Polymarket listing", cls: "id", get: (r) => r.polymarket_event_slug },
-  ], rowsOf("events"), "No events file yet. Run contract_matching/discovery/discover_events.py.");
+    { label: "Kalshi event", get: (r) => contract(r.kalshi_title, r.kalshi_event_id) },
+    { label: "Polymarket event", get: (r) => contract(r.polymarket_title, r.polymarket_event_id) },
+    { label: "Similarity", cls: "num", get: (r) => num(r.cosine_similarity, 3) },
+    { label: "Review status", get: (r) => r.review_status || "—" },
+  ], rowsOf("events"), "No matched events yet. Run prod/events.py.");
 }
 
 function renderHistorySelect() {
   const select = $("contract");
   const current = select.value;
-  const keys = [...new Set(rowsOf("history").map(keyOf))].sort();
-  select.replaceChildren(...keys.map((key) => {
-    const option = el("option", null, key);
-    option.value = key;
+  const names = [...new Set(rowsOf("live").map((row) => row.candidate))].sort();
+  select.replaceChildren(...names.map((name) => {
+    const option = el("option", null, name);
+    option.value = name;
     return option;
   }));
-  if (keys.includes(current)) select.value = current;
+  if (names.includes(current)) select.value = current;
 }
 
 function renderHistory() {
   const svg = $("chart");
   const note = $("history-note");
   const key = $("contract").value;
-  const points = rowsOf("history")
-    .filter((row) => keyOf(row) === key && row.fetched_at)
-    .sort((a, b) => Date.parse(a.fetched_at) - Date.parse(b.fetched_at));
   svg.replaceChildren();
   if (!key) {
-    note.textContent = "No history yet. Run Cleanup/kafka_quotes.py.";
+    note.textContent = "No live candidates yet. Start the live feed (see the pipeline strip).";
     return;
   }
-  note.textContent = `${points.length} snapshots for ${key}`;
-  const prices = points.flatMap((p) => [p.bid, p.ask]).filter((v) => v != null).map((v) => v * 100);
+  const loaded = state.historyKey === key;
+  const points = (loaded ? rowsOf("history") : [])
+    .filter((row) => row.ts != null)
+    .sort((a, b) => a.ts - b.ts);
+  note.textContent = loaded ? `${points.length} points for ${key}` : `Loading ${key}…`;
+  const prices = points.flatMap((p) => [p.poly_yes, p.kalshi_yes]).filter((v) => v != null).map((v) => v * 100);
   if (points.length < 2 || !prices.length) return;
 
   const W = 640, H = 260, PAD = 36;
-  const times = points.map((p) => Date.parse(p.fetched_at));
+  const times = points.map((p) => p.ts * 1000);
   const t0 = Math.min(...times), t1 = Math.max(...times) || t0 + 1;
   const lo = Math.min(...prices) - 1, hi = Math.max(...prices) + 1;
   const x = (t) => PAD + ((t - t0) / (t1 - t0 || 1)) * (W - 2 * PAD);
@@ -233,17 +276,18 @@ function renderHistory() {
     svgNode("text", { class: "tick", x: PAD, y: H - 8 }, new Date(t0).toLocaleString()),
     svgNode("text", { class: "tick", x: W - PAD, y: H - 8, "text-anchor": "end" }, new Date(t1).toLocaleString()),
   );
-  for (const field of ["bid", "ask"]) {
+  for (const [field, cls] of [["poly_yes", "poly"], ["kalshi_yes", "kalshi"]]) {
     const coords = points
       .filter((p) => p[field] != null)
-      .map((p, i) => `${x(Date.parse(p.fetched_at)).toFixed(1)},${y(p[field] * 100).toFixed(1)}`);
-    if (coords.length) svg.append(svgNode("polyline", { class: field, points: coords.join(" ") }));
+      .map((p) => `${x(p.ts * 1000).toFixed(1)},${y(p[field] * 100).toFixed(1)}`);
+    if (coords.length) svg.append(svgNode("polyline", { class: cls, points: coords.join(" ") }));
   }
 }
 
 function render() {
   // One failing section must not stop the others from rendering.
-  for (const section of [renderPipeline, renderOpportunities, renderQuotes, renderEvents, renderHistorySelect, renderHistory]) {
+  for (const section of [renderPipeline, renderLive, renderOpportunities, renderQuotes, renderEvents,
+    renderHistorySelect, renderHistory]) {
     try {
       section();
     } catch (error) {
@@ -263,7 +307,11 @@ $("refresh").addEventListener("click", refresh);
 for (const id of ["candidates-only", "min-sim", "search"]) {
   $(id).addEventListener("input", renderOpportunities);
 }
-$("contract").addEventListener("change", renderHistory);
+// Show the loading note at once; refresh() fetches the new candidate's history.
+$("contract").addEventListener("change", () => {
+  renderHistory();
+  refresh();
+});
 
 refresh();
 setAutoRefresh();
