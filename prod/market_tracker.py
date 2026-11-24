@@ -183,22 +183,18 @@ def load_kalshi_credentials(path):
         key_id = rest[-1]
     if not key_id:
         raise ValueError("no API key id found after the private key")
+    
+    from cryptography.hazmat.primitives.asymmetric import ed25519
 
     KALSHI_PRIVATE_KEY = serialization.load_pem_private_key(pem.encode(), password=None)
+    if not isinstance(KALSHI_PRIVATE_KEY, ed25519.Ed25519PrivateKey):
+        raise ValueError(f"expected an Ed25519 key, got {type(KALSHI_PRIVATE_KEY).__name__}")
     KALSHI_KEY_ID = key_id
 
 
 def kalshi_headers():
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.asymmetric import padding
-
     ts = str(int(time.time() * 1000))
-    sig = KALSHI_PRIVATE_KEY.sign(
-        (ts + "GET" + "/trade-api/ws/v2").encode(),
-        padding.PSS(mgf=padding.MGF1(hashes.SHA256()),
-                    salt_length=padding.PSS.DIGEST_LENGTH),
-        hashes.SHA256(),
-    )
+    sig = KALSHI_PRIVATE_KEY.sign((ts + "GET" + "/trade-api/ws/v2").encode())
     return {
         "KALSHI-ACCESS-KEY": KALSHI_KEY_ID,
         "KALSHI-ACCESS-TIMESTAMP": ts,
