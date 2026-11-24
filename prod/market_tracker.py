@@ -10,14 +10,18 @@ import requests
 import websockets
 from confluent_kafka import Producer
 from confluent_kafka.admin import AdminClient, NewPartitions, NewTopic
+import re
 
 # ---------- config ----------
 BOOTSTRAP = "localhost:9092"
 
-# Placeholders: leave the env vars unset to run with Kalshi disabled
-KALSHI_KEY_ID = os.environ.get("KALSHI_KEY_ID", "your-key-id")
-KALSHI_PRIVATE_KEY_PATH = os.environ.get("KALSHI_PRIVATE_KEY_PATH", "kalshi_private.pem")
-KALSHI_PLACEHOLDER_KEY = "your-key-id"
+# Path to the .txt file downloaded from Kalshi (private key + key id).
+# Set via --kalshi-key-file or the KALSHI_KEY_FILE env var; leave unset to run with Kalshi disabled.
+KALSHI_KEY_FILE = os.environ.get("KALSHI_KEY_FILE")
+
+# Filled in by load_kalshi_credentials()
+KALSHI_KEY_ID = None
+KALSHI_PRIVATE_KEY = None
 
 KALSHI_REST = "https://api.elections.kalshi.com/trade-api/v2"
 KALSHI_WS = "wss://api.elections.kalshi.com/trade-api/ws/v2"
@@ -144,15 +148,52 @@ async def run_polymarket():
             pinger.cancel()
 
 
-# ---------- Kalshi socket (only runs when enabled) ----------
+def load_kalshi_credentials(path):
+    """Parse the Kalshi download:
+
+        -----BEGIN RSA PRIVATE KEY-----
+        <base64 lines>
+        -----END RSA PRIVATE KEY-----
+
+        API Key ID            <- heading
+        <the key id>
+    """
+    global KALSHI_KEY_ID, KALSHI_PRIVATE_KEY
+    from cryptography.hazmat.primitives import serialization
+
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read()
+
+    m = re.search(
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----",
+        text, re.S,
+    )
+    if not m:
+        raise ValueError("no PEM private key block found")
+    pem = m.group(0)
+
+    # Everything after the END line: a heading, then the key id on the next line
+    rest = [ln.strip() for ln in text[m.end():].splitlines() if ln.strip()]
+    key_id = None
+    for i, ln in enumerate(rest):
+        if "Key ID" in ln:
+            key_id = rest[i + 1]
+            break
+    if key_id is None and rest:          # no recognizable heading: fall back to last line
+        key_id = rest[-1]
+    if not key_id:
+        raise ValueError("no API key id found after the private key")
+
+    KALSHI_PRIVATE_KEY = serialization.load_pem_private_key(pem.encode(), password=None)
+    KALSHI_KEY_ID = key_id
+
+
 def kalshi_headers():
-    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import padding
 
-    with open(KALSHI_PRIVATE_KEY_PATH, "rb") as f:
-        pk = serialization.load_pem_private_key(f.read(), password=None)
     ts = str(int(time.time() * 1000))
-    sig = pk.sign(
+    sig = KALSHI_PRIVATE_KEY.sign(
         (ts + "GET" + "/trade-api/ws/v2").encode(),
         padding.PSS(mgf=padding.MGF1(hashes.SHA256()),
                     salt_length=padding.PSS.DIGEST_LENGTH),
@@ -227,7 +268,14 @@ async def main(a):
     if len(set(names)) != len(names):
         sys.exit("Candidate names must be unique")
 
-    creds_ok = KALSHI_KEY_ID != KALSHI_PLACEHOLDER_KEY
+    creds_ok = False
+    key_file = a.kalshi_key_file or KALSHI_KEY_FILE
+    if key_file:
+        try:
+            load_kalshi_credentials(key_file)
+            creds_ok = True
+        except Exception as e:
+            sys.exit(f"Could not load Kalshi credentials from {key_file!r}: {e}")
 
     for idx, (name, slug, ticker) in enumerate(zip(names, polys, kalshis)):
         candidates.append({
@@ -242,8 +290,7 @@ async def main(a):
 
     KALSHI_ENABLED = bool(kalshi_tickers)
     if not KALSHI_ENABLED:
-        print("Kalshi disabled (no tickers or placeholder credentials); "
-              "kalshi fields will be null")
+        print("Kalshi disabled (no tickers or no key file); kalshi fields will be null")
 
     ensure_topic(len(candidates))
     for c in candidates:
@@ -272,6 +319,9 @@ if __name__ == "__main__":
                          'to skip Kalshi entirely')
     ap.add_argument("names", help="Comma-separated candidate names, same order")
     ap.add_argument("--bootstrap", default=None, help="Kafka bootstrap servers")
+    ap.add_argument("--kalshi-key-file", default=None,
+                    help="Path to the .txt file downloaded from Kalshi "
+                         "(private key + API key id)")
     ap.add_argument("--verbose", action="store_true", help="Print each message sent")
     a = ap.parse_args()
 
