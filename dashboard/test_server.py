@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import server  # noqa: E402
 
 UTC = timezone.utc
-STATIC = Path(__file__).resolve().parent / "static"
+WEB_SRC = Path(__file__).resolve().parent / "web"
 REPO = Path(__file__).resolve().parents[1]
 
 
@@ -71,8 +71,8 @@ def write_fixture(data_dir):
 
 
 @contextlib.contextmanager
-def running(data_dir, live=None):
-    srv = server.make_server("127.0.0.1", 0, data_dir, live)
+def running(data_dir, live=None, web_dir=None):
+    srv = server.make_server("127.0.0.1", 0, data_dir, live, web_dir or Path(data_dir) / "no-dist")
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
     thread.start()
     try:
@@ -105,7 +105,15 @@ class DashboardTest(unittest.TestCase):
         cls.root = Path(cls.tmp.name)
         cls.data = cls.root / "data"
         write_fixture(cls.data)
-        cls.ctx = running(cls.data)
+        cls.dist = cls.root / "dist"
+        (cls.dist / "assets").mkdir(parents=True)
+        (cls.dist / "index.html").write_text("<!doctype html><title>Spreadboard</title>", encoding="utf-8")
+        (cls.dist / "assets" / "app-abc.js").write_text("console.log(1)", encoding="utf-8")
+        (cls.dist / "assets" / "app-abc.css").write_text("body{}", encoding="utf-8")
+        (cls.dist / "assets" / "font.woff2").write_bytes(b"wOF2")
+        (cls.dist / "assets" / "app.js.map").write_text("{}", encoding="utf-8")  # Unknown type: never served.
+        (cls.root / "secret.txt").write_text("top secret", encoding="utf-8")
+        cls.ctx = running(cls.data, web_dir=cls.dist)
         cls.srv = cls.ctx.__enter__()
         cls.port = cls.srv.server_port
 
@@ -133,7 +141,7 @@ class DashboardTest(unittest.TestCase):
     # Security
 
     def test_security_headers_on_every_response(self):
-        for path in ("/", "/static/app.js", "/api/summary", "/nope"):
+        for path in ("/", "/app", "/assets/app-abc.js", "/api/summary", "/nope"):
             _, headers, _ = self.get(path)
             self.assertEqual(headers["Content-Security-Policy"], server.SECURITY_HEADERS["Content-Security-Policy"])
             self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
@@ -175,7 +183,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_content_types_have_charset(self):
         self.assertEqual(self.get("/")[1]["Content-Type"], "text/html; charset=utf-8")
-        self.assertEqual(self.get("/static/style.css")[1]["Content-Type"], "text/css; charset=utf-8")
+        self.assertEqual(self.get("/assets/app-abc.css")[1]["Content-Type"], "text/css; charset=utf-8")
+        self.assertEqual(self.get("/assets/app-abc.js")[1]["Content-Type"], "text/javascript; charset=utf-8")
+        self.assertEqual(self.get("/assets/font.woff2")[1]["Content-Type"], "font/woff2")
         self.assertEqual(self.get("/api/summary")[1]["Content-Type"], "application/json; charset=utf-8")
 
     def test_host_header_allowlist(self):
@@ -193,11 +203,46 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(headers["Allow"], "GET")
 
     def test_static_whitelist_blocks_traversal(self):
-        for path in ("/static/../server.py", "/static/%2e%2e/server.py", "/static/..%2fserver.py",
-                     "/static/index.html", "/../server.py", "/static/"):
+        for path in ("/assets/../../secret.txt", "/assets/%2e%2e/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt",
+                     "/static/../server.py", "/../server.py", "/secret.txt", "/assets/", "/assets/app.js.map",
+                     "/app/", "/app/../server.py", "/static/app.js", "/assets/app-abc.js/../../../server.py"):
             status, _, body = self.get(path)
             self.assertEqual(status, 404, path)
             self.assertNotIn(b"def ", body)
+            self.assertNotIn(b"top secret", body)
+
+    def test_csp_has_exact_directives(self):
+        csp = self.get("/")[1]["Content-Security-Policy"]
+        for directive in ("default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'self'",
+                          "img-src 'self' data:", "media-src 'self' blob: https://stream.mux.com",
+                          "connect-src 'self' https://stream.mux.com https://*.mux.com",
+                          "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"):
+            self.assertIn(directive, csp.split("; "))
+        self.assertNotIn("unsafe", csp)
+
+    def test_missing_dist_says_how_to_build(self):
+        with tempfile.TemporaryDirectory() as tmp, running(Path(tmp)) as srv:
+            for path in ("/", "/app"):
+                status, headers, body = http_get(srv.server_port, path)
+                self.assertEqual(status, 503)
+                self.assertIn(b"npm run build", body)
+                self.assertEqual(headers["Content-Type"], "text/plain; charset=utf-8")
+            self.assertEqual(http_get(srv.server_port, "/api/summary")[0], 200)
+
+    def test_built_frontend_has_no_html_sinks_or_inline_code(self):
+        # Checks the real build when present; the sources always.
+        for src in (WEB_SRC / "src").rglob("*.ts*"):
+            text = src.read_text(encoding="utf-8")
+            for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "dangerouslySetInnerHTML"):
+                self.assertNotIn(sink, text, src.name)
+        index = WEB_SRC / "dist" / "index.html"
+        if index.exists():
+            html = index.read_text(encoding="utf-8")
+            self.assertNotIn("<style", html)
+            self.assertNotIn("style=", html)
+            self.assertNotRegex(html, r"\son[a-z]+=")
+            self.assertNotRegex(html, r"<script(?![^>]*\ssrc=)")
+            self.assertNotIn("https://", html)
 
     def test_errors_do_not_leak_paths(self):
         status, _, body = self.get("/api/live/history")
@@ -205,26 +250,15 @@ class DashboardTest(unittest.TestCase):
         self.assertNotIn(str(self.root).encode(), body)
         self.assertNotIn(b"Traceback", body)
 
-    def test_frontend_has_no_html_sinks_or_inline_code(self):
-        js = (STATIC / "app.js").read_text(encoding="utf-8")
-        for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
-            self.assertNotIn(sink, js)
-        html = (STATIC / "index.html").read_text(encoding="utf-8")
-        self.assertNotIn("style=", html)
-        self.assertNotIn("<style", html)
-        self.assertEqual(html.count("<script"), 1)
-        self.assertNotRegex(html, r"\son[a-z]+=")
-        self.assertNotIn("http://", html.replace("http://www.w3.org", ""))
-        self.assertNotIn("https://", html)
-
     # Routing
 
     def test_index_and_static_files_served(self):
-        status, _, body = self.get("/")
-        self.assertEqual(status, 200)
-        self.assertIn(b"Cross-Market", body)
-        self.assertEqual(self.get("/static/app.js")[0], 200)
-        self.assertEqual(self.get("/static/style.css")[0], 200)
+        for path in ("/", "/app"):
+            status, _, body = self.get(path)
+            self.assertEqual(status, 200)
+            self.assertIn(b"Spreadboard", body)
+        self.assertEqual(self.get("/assets/app-abc.js")[0], 200)
+        self.assertEqual(self.get("/assets/app-abc.css")[0], 200)
 
     def test_unknown_path_is_json_404(self):
         status, body = self.get_json("/api/nothing")

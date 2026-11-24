@@ -1,0 +1,206 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+// Shapes follow dashboard/server.py. Every field can be null: the pipeline writes partial rows.
+export type Venue = { yes_buy: number | null; no_buy: number | null; ts: number | null };
+export type LiveRow = {
+  candidate: string; ts: number | null; polymarket: Venue; kalshi: Venue;
+  yes_poly_no_kalshi: number | null; yes_kalshi_no_poly: number | null; poly_internal: number | null;
+  best_spread: number | null; best_leg_age_seconds: number | null; stale: boolean; is_candidate: boolean;
+};
+export type Comparison = {
+  match_id: string; kalshi_title: string | null; kalshi_yes_label: string | null;
+  polymarket_title: string | null; polymarket_yes_label: string | null; cosine_similarity: number | null;
+  match_status: string | null; buy_yes_exchange: string; buy_no_exchange: string;
+  buy_yes_ask: number | null; buy_no_ask: number | null; total_cost: number | null;
+  gross_spread: number | null; spread_after_buffer: number | null; top_size: number | null;
+  gross_profit_at_top_size: number | null; recent_snapshot: boolean | null; is_candidate: boolean;
+  max_fetch_age_seconds?: number | null; quote_error: string | null;
+};
+export type Quote = {
+  exchange: string; contract_id: string; bid: number | null; ask: number | null;
+  bid_size: number | null; ask_size: number | null; fetched_at: string | null; error: string | null;
+};
+export type EventRow = {
+  kalshi_title: string | null; kalshi_event_id: string | null; polymarket_title: string | null;
+  polymarket_event_id: string | null; cosine_similarity: number | null; review_status: string | null;
+};
+type Source<T> = { available: boolean; modified_at: string | null; total: number; rows: T[]; candidates: number; error: boolean };
+export type Summary = {
+  sources: Record<"events" | "matches" | "quotes" | "comparisons", { available: boolean; rows: number; modified_at: string | null; error: boolean }>;
+  live: { available: boolean; state: string; rows: number; modified_at: string | null; error: boolean };
+  candidates: number; errors: number;
+};
+export type Live = { available: boolean; reason: string | null; state: string; last_message_at: string | null; rows: LiveRow[]; error: boolean };
+export type HistoryPoint = { ts: number | null; poly_yes: number | null; poly_no: number | null; kalshi_yes: number | null; kalshi_no: number | null };
+
+export type Board = {
+  summary: Summary | null; live: Live | null; events: EventRow[]; quotes: Quote[]; comparisons: Comparison[];
+  failed: boolean; refreshedAt: Date | null; loaded: boolean; refresh: () => void;
+};
+
+async function getJson<T>(path: string): Promise<T> {
+  const response = await fetch(path, { cache: "no-store", headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json() as Promise<T>;
+}
+
+export const REFRESH_MS = 15000;
+
+/** Polls every API source; one failing source keeps its last good data. */
+export function useBoard(auto = true): Board {
+  const [state, setState] = useState<Omit<Board, "refresh">>({
+    summary: null, live: null, events: [], quotes: [], comparisons: [], failed: false, refreshedAt: null, loaded: false,
+  });
+  const busy = useRef(false);
+  const refresh = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const all = await Promise.allSettled([
+        getJson<Summary>("/api/summary"), getJson<Live>("/api/live"), getJson<Source<EventRow>>("/api/events"),
+        getJson<Source<Quote>>("/api/quotes"), getJson<Source<Comparison>>("/api/comparisons"),
+      ]);
+      const [summary, live, events, quotes, comparisons] = all as [
+        PromiseSettledResult<Summary>, PromiseSettledResult<Live>, PromiseSettledResult<Source<EventRow>>,
+        PromiseSettledResult<Source<Quote>>, PromiseSettledResult<Source<Comparison>>];
+      setState((prev) => ({
+        summary: summary.status === "fulfilled" ? summary.value : prev.summary,
+        live: live.status === "fulfilled" ? live.value : prev.live,
+        events: events.status === "fulfilled" ? events.value.rows : prev.events,
+        quotes: quotes.status === "fulfilled" ? quotes.value.rows : prev.quotes,
+        comparisons: comparisons.status === "fulfilled" ? comparisons.value.rows : prev.comparisons,
+        failed: !all.every((r) => r.status === "fulfilled"),
+        refreshedAt: all.some((r) => r.status === "fulfilled") ? new Date() : prev.refreshedAt,
+        loaded: true,
+      }));
+    } finally {
+      busy.current = false;
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+    if (!auto) return;
+    const timer = setInterval(() => void refresh(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refresh, auto]);
+  return { ...state, refresh: () => void refresh() };
+}
+
+export function useHistory(candidate: string | null, tick: Date | null): HistoryPoint[] | null {
+  const [points, setPoints] = useState<{ key: string; rows: HistoryPoint[] } | null>(null);
+  useEffect(() => {
+    if (!candidate) return;
+    let live = true;
+    getJson<{ rows: HistoryPoint[] }>(`/api/live/history?candidate=${encodeURIComponent(candidate)}`)
+      .then((r) => live && setPoints({ key: candidate, rows: r.rows }))
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [candidate, tick]);
+  return points && points.key === candidate ? points.rows : null;
+}
+
+// Formatting. Prices are 0..1 dollars; the UI speaks cents.
+export const toCents = (p: number | null | undefined) => (p == null ? null : p * 100);
+export const cents = (p: number | null | undefined, digits = 1) => {
+  const c = toCents(p);
+  return c == null ? "—" : `${+c.toFixed(digits)}¢`;
+};
+export const signed = (p: number | null | undefined) => {
+  const c = toCents(p);
+  if (c == null) return "—";
+  const v = +c.toFixed(1);
+  return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}¢`;
+};
+export const num = (v: number | null | undefined, digits = 2) =>
+  v == null ? "—" : Number(v).toLocaleString(undefined, { maximumFractionDigits: digits });
+export const money = (v: number | null | undefined) => (v == null ? "—" : `${v < 0 ? "−" : ""}$${Math.abs(v).toFixed(2)}`);
+export const title = (t: string | null | undefined) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : "—");
+
+export function agoSeconds(s: number) {
+  if (s < 60) return `${Math.round(s)} s`;
+  if (s < 3600) return `${Math.round(s / 60)} min`;
+  if (s < 86400) return `${Math.round(s / 3600)} h`;
+  return `${Math.round(s / 86400)} d`;
+}
+export function ago(iso: string | null | undefined, now = Date.now()) {
+  if (!iso) return "";
+  return agoSeconds(Math.max(0, (now - Date.parse(iso)) / 1000));
+}
+
+export type Pairing = { key: string; short: string; yes: number | null; no: number | null; spread: number | null };
+export function pairings(row: LiveRow): Pairing[] {
+  const { polymarket: p, kalshi: k } = row;
+  const gap = (a: number | null, b: number | null) => (a == null || b == null ? null : 1 - (a + b));
+  return [
+    { key: "yes_poly_no_kalshi", short: "Polymarket YES + Kalshi NO", yes: p.yes_buy, no: k.no_buy, spread: gap(p.yes_buy, k.no_buy) },
+    { key: "yes_kalshi_no_poly", short: "Kalshi YES + Polymarket NO", yes: k.yes_buy, no: p.no_buy, spread: gap(k.yes_buy, p.no_buy) },
+    { key: "poly_internal", short: "Polymarket YES + NO", yes: p.yes_buy, no: p.no_buy, spread: gap(p.yes_buy, p.no_buy) },
+  ];
+}
+export function bestPairing(row: LiveRow): Pairing | null {
+  const known = pairings(row).filter((p) => p.spread != null);
+  return known.length ? known.reduce((a, b) => (b.spread! > a.spread! ? b : a)) : null;
+}
+
+/** The pair the page leads with: best spread among fresh legs, else best overall (flagged stale). */
+export function headline(live: Live | null) {
+  const rows = (live?.rows ?? []).filter((r) => r.best_spread != null && bestPairing(r));
+  if (!rows.length) return null;
+  const fresh = rows.filter((r) => !r.stale);
+  const pool = fresh.length ? fresh : rows;
+  const row = pool.reduce((a, b) => (b.best_spread! > a.best_spread! ? b : a));
+  return { row, pair: bestPairing(row)!, stale: row.stale };
+}
+
+export function useNow(ms = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+export const REPO_URL = "https://github.com/Mohamed-Ayaan358/big-data-final-project";
+
+// Tiny pathname router: no dependency, history.pushState.
+export function navigate(path: string) {
+  if (location.pathname !== path) history.pushState({}, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  window.scrollTo(0, 0);
+}
+export function usePath() {
+  const [path, setPath] = useState(location.pathname);
+  useEffect(() => {
+    const on = () => setPath(location.pathname);
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
+  return path;
+}
+
+/** What the page leads with: the live headline pair, else the best pair from the last quotes run. */
+export type Lead = {
+  value: number | null; name: string; pairLine: string; yes: number | null; no: number | null; stale: boolean;
+  source: "live" | "quotes"; age: number | null; spreadKey: string;
+};
+export function leadOf(board: Pick<Board, "live" | "comparisons">): Lead | null {
+  const live = headline(board.live);
+  if (live) {
+    const { row, pair } = live;
+    return {
+      value: row.best_spread, name: row.candidate, stale: live.stale, source: "live", age: row.best_leg_age_seconds,
+      yes: toCents(pair.yes), no: toCents(pair.no), spreadKey: pair.key,
+      pairLine: `${pair.short}: ${cents(pair.yes)} + ${cents(pair.no)} = ${cents(pair.yes! + pair.no!)}`,
+    };
+  }
+  const rows = board.comparisons.filter((r) => r.gross_spread != null && r.buy_yes_ask != null && r.buy_no_ask != null);
+  if (!rows.length) return null;
+  const snap = rows.reduce((a, b) => (b.gross_spread! > a.gross_spread! ? b : a));
+  return {
+    value: snap.gross_spread, name: snap.kalshi_title ?? snap.polymarket_title ?? "Matched contract",
+    stale: snap.recent_snapshot !== true, source: "quotes", age: snap.max_fetch_age_seconds ?? null,
+    yes: toCents(snap.buy_yes_ask), no: toCents(snap.buy_no_ask), spreadKey: "snapshot",
+    pairLine: `YES ${title(snap.buy_yes_exchange)} ${cents(snap.buy_yes_ask)} + NO ${title(snap.buy_no_exchange)} ${cents(snap.buy_no_ask)}`,
+  };
+}

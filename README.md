@@ -14,6 +14,8 @@ Kalshi and Polymarket event APIs
 
 ## Setup
 
+To run everything in Docker with no host installs, see [infra/README.md](infra/README.md).
+
 - Use a Python environment with PySpark and `sentence-transformers`, and a Java
   installation compatible with Spark. Activate the project's `.venv` if you
   already have it.

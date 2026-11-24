@@ -4,9 +4,12 @@ Read-only local dashboard over the files the pipeline writes, plus an optional l
 
 ## Install and run
 
+The UI is a React + Vite + Tailwind app in `dashboard/web/`. Build it once; the server serves `dashboard/web/dist/`.
+
 ```bash
+cd dashboard/web && npm ci && npm run build && cd ../..
 python -m pip install -r dashboard/requirements.txt
-python dashboard/server.py                 # http://localhost:8050
+python dashboard/server.py                 # http://localhost:8050  (/ landing page, /app live board)
 python dashboard/server.py --data-dir path/to/data --port 8080
 ```
 
@@ -20,14 +23,15 @@ python streaming/websockets/market_tracker.py pres2028 "slug-vance,slug-newsom" 
 
 Both flags are required. Without them the live feed stays off. Without `confluent-kafka` the server still runs and reports the live feed as disabled.
 
+For UI development run `npm run dev` in `dashboard/web` (it proxies `/api` to port 8050).
+
 Default data directory: `prod/data`. Missing files show as "no data yet", not errors.
 
 ## What it shows
 
-- Pipeline strip: events, markets, quotes, opportunities, and the live feed, with row counts and freshness.
-- Live prices: best ask per candidate on each venue, the three spreads, and the age of the last update. Candidates with a positive best spread are highlighted.
-- Opportunities: directional comparisons sorted by spread, with candidate, similarity, and text filters.
-- Quotes, the matched events, and a history chart of Polymarket and Kalshi YES prices for a selected candidate.
+- `/` is a landing page; `/app` is the live board.
+- The board leads with the best spread right now and whether it is real (both legs fresh). Every pair is a $1 bar: YES ask plus NO ask against the $1 payout, spread left under the line, cost past it, stale legs hatched.
+- Pipeline rail, live pairs (open one for all three pairings), matched contracts with filters, quotes (failures first), a price history chart per candidate, and matched events.
 
 | Source | File | Written by |
 |---|---|---|
@@ -51,9 +55,9 @@ Parquet sources may be Spark directories. List and map columns (such as embeddin
 
 - Binds to `127.0.0.1` by default. A non-loopback `--host` prints a warning.
 - Only `localhost`, `127.0.0.1`, and `[::1]` (with the port) are accepted in the Host header.
-- Strict Content-Security-Policy, no CORS headers, and `no-store` caching on API responses.
-- Only GET is served. Static files come from a fixed list, so no URL can read other paths.
+- Strict Content-Security-Policy (`default-src 'none'`; the only external origins are `stream.mux.com` and `*.mux.com`, for the landing page video, which also needs `blob:` for media and workers), no CORS headers, and `no-store` caching on API responses.
+- Only GET is served. Static files come from a whitelist built once at startup by walking `web/dist`, so no URL can read other paths.
 - The only outbound connection is the optional local Kafka consumer, and only when both live flags are set.
-- Tracker data is rendered with `textContent` only. Errors return a generic message; details go to the server log only.
+- Tracker data is rendered by React as text; the app has no HTML sinks. Errors return a generic message; details go to the server log only.
 
 Tests: `python -m unittest dashboard/test_server.py -v` from the repo root.

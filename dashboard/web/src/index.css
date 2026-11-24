@@ -1,0 +1,116 @@
+@import "@fontsource/instrument-serif/latin-400.css";
+@import "@fontsource/instrument-serif/latin-400-italic.css";
+@import "@fontsource/barlow/latin-300.css";
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-500.css";
+@import "@fontsource/barlow/latin-600.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { font-family: 'Barlow', sans-serif; background: #000; color: #fff; }
+  h1, h2, h3 { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; }
+  html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
+  body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  ::selection { background: rgba(61, 230, 161, 0.35); }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  svg text { font-family: 'Barlow', sans-serif; }
+}
+
+@layer components {
+  .liquid-glass-strong {
+    background: rgba(255, 255, 255, 0.01);
+    background-blend-mode: luminosity;
+    backdrop-filter: blur(50px);
+    -webkit-backdrop-filter: blur(50px);
+    border: none;
+    box-shadow: 4px 4px 4px rgba(0, 0, 0, 0.05),
+      inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    position: relative;
+    overflow: hidden;
+  }
+  .liquid-glass-strong::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.4px;
+    background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.2) 20%,
+      rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 60%,
+      rgba(255, 255, 255, 0.2) 80%, rgba(255, 255, 255, 0.5) 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* One layout system: .wrap lines at x 80 / 1360 at 1440, 24 / 366 at 390. */
+  .wrap { width: min(100% - 48px, 1280px); margin-inline: auto; }
+  @media (min-width: 768px) { .wrap { width: min(100% - 96px, 1280px); } }
+  @media (min-width: 1024px) { .wrap { width: min(100% - 160px, 1280px); } }
+
+  .label { font-size: 13px; line-height: 16px; font-weight: 500; color: rgba(255, 255, 255, 0.62); }
+  .rule-b { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+  .rule-t { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+
+  /* The $1 bar: 110 cells, one cell is one cent (55 cells of two cents on a phone). */
+  .bar { --cells: 110; position: relative; container-type: inline-size; }
+  @media (max-width: 639px) { .bar { --cells: 55; } }
+  .bar-cells, .bar-glow { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+  .bar-cells {
+    background: rgba(255, 255, 255, 0.075);
+    --cell: calc(100cqw / var(--cells));
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(var(--cell) - 2px), transparent calc(var(--cell) - 2px) var(--cell));
+    mask-image: repeating-linear-gradient(90deg, #000 0 calc(var(--cell) - 2px), transparent calc(var(--cell) - 2px) var(--cell));
+  }
+  .bar-glow { top: -4px; bottom: -4px; filter: blur(16px); opacity: 0.5; pointer-events: none; }
+  .seg { position: absolute; top: 0; bottom: 0; }
+  .bar-glow .seg { top: 4px; bottom: 4px; }
+  .seg-yes { background: #ECEDEF; }
+  .seg-no { background: #4C8DFF; }
+  .seg-gap { background: #3DE6A1; }
+  .seg-cost { background: #B4543F; }
+  .bar-glow .seg-yes, .bar-glow .seg-cost { opacity: 0.25; }
+  /* Stale legs are unpowered: desaturated cells under hatching, no glow. */
+  .bar[data-stale="true"] .seg { filter: saturate(0.1); opacity: 0.4; }
+  .bar[data-stale="true"] .bar-cells::after {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.85) 3px 4.5px);
+  }
+  .bar-line { position: absolute; top: -7px; bottom: -7px; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+
+  .btn-glass { transition: background-color .25s, transform .15s; }
+  .btn-glass:active, .btn-white:active { transform: translateY(1px); }
+
+  /* Entering and leaving digits share one grid cell, so no popLayout (it injects a <style>, which the CSP blocks). */
+  .tick-slot { display: inline-grid; overflow: hidden; vertical-align: bottom; padding: 0.06em 0; margin: -0.06em 0; }
+  .tick-slot > * { grid-area: 1 / 1; }
+  /* Digits get the width of a zero so rolling numbers never reflow the line. */
+  .tick-digit { width: 1ch; justify-items: center; }
+
+  .hatch { background: repeating-linear-gradient(135deg, rgba(255,255,255,.14) 0 1px, transparent 1px 5px); }
+  .app-frame { border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; background: #050607; overflow: hidden; }
+
+  .field {
+    min-height: 44px; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.22);
+    border-radius: 6px; padding: 0 14px; font-size: 16px; font-family: inherit;
+  }
+  .field::placeholder { color: rgba(255,255,255,.45); }
+  .field:hover { border-color: rgba(255,255,255,.4); }
+  .pill-btn {
+    min-height: 44px; padding: 0 18px; border-radius: 9999px; border: 1px solid rgba(255,255,255,.22);
+    font-size: 14px; font-weight: 500; color: #fff; background: transparent; display: inline-flex; align-items: center;
+    gap: 8px; transition: background-color .2s, border-color .2s, transform .15s; cursor: pointer;
+  }
+  .pill-btn:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.4); }
+  .pill-btn:active { transform: translateY(1px); }
+  .pill-btn[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}

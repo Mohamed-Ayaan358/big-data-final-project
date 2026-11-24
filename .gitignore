@@ -6,3 +6,6 @@ Cleanup/data/
 *.pem
 prod/data/
 .env.*
+node_modules/
+dashboard/web/dist/
+.taste-skill/

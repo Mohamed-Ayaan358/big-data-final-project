@@ -22,27 +22,33 @@ import pyarrow.dataset as pa_dataset
 import pyarrow.parquet as pq
 
 REPO = Path(__file__).resolve().parents[1]
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+WEB_DIST = Path(__file__).resolve().parent / "web" / "dist"
 DEFAULT_DATA_DIR = REPO / "prod" / "data"
 ROW_CAP = 10000
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 JSON_TYPE = "application/json; charset=utf-8"
 
+# The CTA section streams one HLS video from Mux; those hosts are the only external origins allowed.
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
+       "media-src 'self' blob: https://stream.mux.com; "
+       "connect-src 'self' https://stream.mux.com https://*.mux.com; worker-src 'self' blob:; "
+       "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 SECURITY_HEADERS = {
-    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
-                               "img-src 'self' data:; connect-src 'self'; base-uri 'none'; "
-                               "form-action 'none'; frame-ancestors 'none'",
+    "Content-Security-Policy": CSP,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "X-Frame-Options": "DENY",
     "Cross-Origin-Resource-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
-STATIC_FILES = {
-    "/": ("index.html", "text/html; charset=utf-8"),
-    "/static/app.js": ("app.js", "text/javascript; charset=utf-8"),
-    "/static/style.css": ("style.css", "text/css; charset=utf-8"),
+CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2",
+    ".woff": "font/woff", ".png": "image/png", ".ico": "image/x-icon",
 }
+PAGE_PATHS = {"/", "/app"}  # Both serve the single-page app's index.html.
+BUILD_HINT = (b"The web UI is not built. Run: cd dashboard/web && npm ci && npm run build\n"
+              b"then reload. The /api endpoints work without it.\n")
 API_SOURCES = {"/api/events": "events", "/api/matches": "matches",
                "/api/quotes": "quotes", "/api/comparisons": "comparisons"}
 NO_DATA = {"available": False, "modified_at": None, "total": 0, "rows": [], "candidates": 0, "error": False}
@@ -359,11 +365,32 @@ def summary(paths, live):
     }
 
 
-def file_reply(name, content_type):
-    path = STATIC_DIR / name  # Fixed name from STATIC_FILES; the URL never builds a path.
-    if not path.is_file():
+def build_static(dist):
+    """URL path -> (file, content type) for every known file under dist, built once at startup.
+    Requests only look names up in this dict, so a URL never builds a filesystem path."""
+    files = {}
+    root = Path(dist)
+    if not root.is_dir():
+        return files
+    root = root.resolve()
+    for path in root.rglob("*"):
+        kind = CONTENT_TYPES.get(path.suffix.lower())
+        if kind and path.is_file() and not path.is_symlink() and root in path.resolve().parents:
+            files["/" + path.relative_to(root).as_posix()] = (path, kind)
+    return files
+
+
+def static_reply(files, url_path):
+    entry = files.get("/index.html" if url_path in PAGE_PATHS else url_path)
+    if entry is None:
+        if url_path in PAGE_PATHS:  # dist is missing or has no index.html: say how to build it.
+            return 503, "text/plain; charset=utf-8", BUILD_HINT
         return json_reply(404, {"error": "not found"})
-    return 200, content_type, path.read_bytes()
+    path, kind = entry
+    try:
+        return 200, kind, path.read_bytes()
+    except OSError:
+        return json_reply(404, {"error": "not found"})
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -380,8 +407,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def get(self):
         url = urlsplit(self.path)
-        if url.path in STATIC_FILES:
-            return file_reply(*STATIC_FILES[url.path])
+        if url.path in PAGE_PATHS or url.path in self.server.static:
+            return static_reply(self.server.static, url.path)
         if url.path == "/api/summary":
             return json_reply(200, summary(self.server.paths, self.server.live))
         if url.path == "/api/live":
@@ -435,12 +462,13 @@ class Handler(BaseHTTPRequestHandler):
         log.info(format, *args)
 
 
-def make_server(host, port, data_dir, live=None):
+def make_server(host, port, data_dir, live=None, web_dir=WEB_DIST):
     family = socket.AF_INET6 if ":" in host else socket.AF_INET
     server_class = type("DashboardServer", (ThreadingHTTPServer,), {"address_family": family})
     server = server_class((host, port), Handler)
     server.paths = source_paths(Path(data_dir))
     server.live = live
+    server.static = build_static(web_dir)
     server.allowed_hosts = {f"{name}:{server.server_port}" for name in ("localhost", "127.0.0.1", "[::1]")}
     return server
 
