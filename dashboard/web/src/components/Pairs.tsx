@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { Bar, Ticker } from "./Bar";
 import { TradeLinks } from "./TradeLinks";
@@ -75,45 +74,6 @@ function Detail({ row, now }: { row: LiveRow; now: number }) {
           </div>
         ))}
       </dl>
-    </div>
-  );
-}
-
-
-/** Works out matching share counts for both legs and opens both exchange pages. It never places an order. */
-function OrderLauncher({ row }: { row: LiveRow }) {
-  const [amount, setAmount] = useState("10");
-  const [note, setNote] = useState("");
-  const best = bestPairing(row);
-  if (!best || best.yes == null || best.no == null || !row.kalshi_trade_url || !row.polymarket_trade_url) return null;
-  const cost = best.yes + best.no;
-  const dollars = parseFloat(amount);
-  const shares = cost > 0 && dollars > 0 ? Math.floor(dollars / cost) : 0;
-  const yesOnPoly = best.key !== "yes_kalshi_no_poly";
-  const legs = best.key === "poly_internal"
-    ? `Polymarket: buy ${shares} YES at ${cents(best.yes)} and ${shares} NO at ${cents(best.no)}`
-    : yesOnPoly
-      ? `Polymarket: buy ${shares} YES at ${cents(best.yes)} · Kalshi: buy ${shares} NO at ${cents(best.no)}`
-      : `Kalshi: buy ${shares} YES at ${cents(best.yes)} · Polymarket: buy ${shares} NO at ${cents(best.no)}`;
-  const open = async () => {
-    if (!shares) return;
-    try { await navigator.clipboard.writeText(String(shares)); } catch { /* clipboard unavailable */ }
-    const urls = best.key === "poly_internal" ? [row.polymarket_trade_url!] : [row.polymarket_trade_url!, row.kalshi_trade_url!];
-    const tabs = urls.map((u) => window.open(u, "_blank"));
-    tabs.forEach((w) => { if (w) w.opener = null; });
-    const blocked = tabs.some((w) => w === null);
-    setNote(`${shares} copied. ${legs}${blocked && urls.length > 1 ? " · If only one page opened, allow pop-ups for this site." : ""}`);
-  };
-  return (
-    <div className="flex flex-col items-end gap-2 text-[13px]">
-      <div className="flex items-center gap-2">
-        <label className="flex items-center gap-1.5 text-white/65">
-          $
-          <input className="field w-[80px] py-1" type="number" min={1} step={1} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Dollars to spend on the pair" />
-        </label>
-        <button type="button" className="pill-btn" disabled={!shares} onClick={open}>Open both · {shares} shares</button>
-      </div>
-      <p className="max-w-[420px] text-right text-white/55" aria-live="polite">{note || `${legs} · ${cents(cost)} per pair, fees excluded`}</p>
     </div>
   );
 }
@@ -202,7 +162,7 @@ export function Pairs({ rows, limit, selected = null, onSelect, barHeight = 28 }
               ) : (
                 inner
               )}
-              <div className="-mt-2 flex flex-wrap items-start justify-between gap-4 pb-4"><TradeLinks row={row} />{interactive && <OrderLauncher row={row} />}</div>
+              <div className="-mt-2 pb-4"><TradeLinks row={row} /></div>
               <AnimatePresence initial={false}>
                 {open && (
                   <motion.div
