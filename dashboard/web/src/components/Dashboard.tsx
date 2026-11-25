@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Bar, BarLegend } from "./Bar";
-import { Chart } from "./Chart";
 import { PipelineControls } from "./PipelineControls";
 import { PipelineStages } from "./PipelineStages";
 import { Pairs, spreadTone } from "./Pairs";
 import { TradeLinks } from "./TradeLinks";
 import { sortComparisons, sortQuotes } from "../quoteSorting";
 import {
-  type Board, type Comparison, agoSeconds, cents, headline, isStale, leadOf, liveTitle, money, navigate, num, signed, spreadOf, title,
-  toCents, useBoard, useHistory,
+  type Board, type Comparison, agoSeconds, cents, isStale, leadOf, liveTitle, money, navigate, num, signed, spreadOf, title,
+  toCents, useBoard,
 } from "../lib";
 
 const DISCLAIMER =
@@ -269,9 +268,6 @@ export default function Dashboard() {
   const filteredBoard = { ...board, comparisons: visibleComparisons, live: visibleLive };
   const [selected, setSelected] = useState<string | null>(null);
   const liveRows = visibleLive?.rows ?? [];
-  const lead = headline(visibleLive);
-  const chosen = selected ?? lead?.row.candidate ?? liveRows[0]?.candidate ?? null;
-  const history = useHistory(chosen, board.refreshedAt);
   const state = board.live?.state ?? "…";
   const stateOk = state === "connected";
 
@@ -315,22 +311,6 @@ export default function Dashboard() {
         </section>
 
         <Contracts rows={visibleComparisons} />
-
-        <section className="wrap mt-24 md:mt-36">
-          <Heading note="Tracker prices for the chosen candidate. Move over the chart to read a moment.">History</Heading>
-          {liveRows.length ? (
-            <>
-              <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Candidate">
-                {liveRows.map((r) => (
-                  <button key={r.candidate} type="button" className="pill-btn" aria-pressed={chosen === r.candidate} onClick={() => setSelected(r.candidate)}>
-                    {liveTitle(r)}
-                  </button>
-                ))}
-              </div>
-              {chosen && <Chart points={history ?? []} candidate={liveRows.find(r => r.candidate === chosen) ? liveTitle(liveRows.find(r => r.candidate === chosen)!) : chosen} />}
-            </>
-          ) : <Empty>No live candidates yet. Start the live feed.</Empty>}
-        </section>
 
         <Quotes rows={board.quotes} />
         <Events rows={board.events} />
