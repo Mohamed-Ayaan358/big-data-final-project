@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 
 import requests
 import websockets
@@ -16,8 +17,11 @@ import re
 BOOTSTRAP = "localhost:9092"
 
 # Path to the .txt file downloaded from Kalshi (private key + key id).
-# Set via --kalshi-key-file or the KALSHI_KEY_FILE env var; leave unset to run with Kalshi disabled.
-KALSHI_KEY_FILE = os.environ.get("KALSHI_KEY_FILE")
+# Uses the local .secrets file by default; a flag or environment variable can override it.
+DEFAULT_KEY_FILE = Path(__file__).resolve().parents[1] / ".secrets" / "kalshi-key.txt"
+KALSHI_KEY_FILE = os.environ.get("KALSHI_KEY_FILE") or (
+    str(DEFAULT_KEY_FILE) if DEFAULT_KEY_FILE.is_file() else None
+)
 
 # Filled in by load_kalshi_credentials()
 KALSHI_KEY_ID = None
@@ -37,10 +41,10 @@ VERBOSE = False
 KALSHI_ENABLED = False
 
 # One entry per candidate; the list index doubles as the Kafka partition.
-candidates = []        # [{"candidate", "partition", "polymarket", "kalshi"}, ...]
-poly_tokens = {}       # token_id -> (candidate_idx, "yes" / "no")
-kalshi_tickers = {}    # ticker -> candidate_idx
-kalshi_seed = {}       # candidate_idx -> {"yes_buy": float, "no_buy": float}
+candidates = []  # [{"candidate", "partition", "polymarket", "kalshi"}, ...]
+poly_tokens = {}  # token_id -> (candidate_idx, "yes" / "no")
+kalshi_tickers = {}  # ticker -> candidate_idx
+kalshi_seed = {}  # candidate_idx -> {"yes_buy": float, "no_buy": float}
 
 
 # ---------- REST discovery ----------
@@ -69,7 +73,7 @@ def get_kalshi(idx, ticker):
     for side, field in (("yes_buy", "yes_ask_dollars"), ("no_buy", "no_ask_dollars")):
         v = m.get(field)
         if v not in (None, ""):
-            seed[side] = float(v)       # may arrive as a string like "0.5600"
+            seed[side] = float(v)  # may arrive as a string like "0.5600"
     if seed:
         kalshi_seed[idx] = seed
 
@@ -82,9 +86,7 @@ def ensure_topic(num_partitions):
             [NewTopic(TOPIC, num_partitions=num_partitions, replication_factor=1)]
         )[TOPIC].result()
     elif len(md[TOPIC].partitions) < num_partitions:
-        admin.create_partitions(
-            [NewPartitions(TOPIC, num_partitions)]
-        )[TOPIC].result()
+        admin.create_partitions([NewPartitions(TOPIC, num_partitions)])[TOPIC].result()
     time.sleep(1)
 
 
@@ -105,19 +107,24 @@ def update(idx, venue, values, source):
     data = json.dumps(payload)
     if VERBOSE:
         print(data)
-    producer.produce(TOPIC, key=state["candidate"], value=data,
-                     partition=state["partition"])
+    producer.produce(
+        TOPIC, key=state["candidate"], value=data, partition=state["partition"]
+    )
     producer.poll(0)
 
 
 # ---------- Polymarket socket (one connection for all candidates) ----------
 async def run_polymarket():
     async with websockets.connect(POLY_WS) as ws:
-        await ws.send(json.dumps({
-            "type": "market",
-            "assets_ids": list(poly_tokens),
-            "custom_feature_enabled": True,
-        }))
+        await ws.send(
+            json.dumps(
+                {
+                    "type": "market",
+                    "assets_ids": list(poly_tokens),
+                    "custom_feature_enabled": True,
+                }
+            )
+        )
 
         async def ping():
             while True:
@@ -130,7 +137,7 @@ async def run_polymarket():
                 if raw == "PONG":
                     continue
                 data = json.loads(raw)
-                for msg in (data if isinstance(data, list) else [data]):
+                for msg in data if isinstance(data, list) else [data]:
                     t = msg.get("event_type")
                     if t == "book":
                         # initial snapshot: best ask = lowest ask price
@@ -138,8 +145,12 @@ async def run_polymarket():
                         hit = poly_tokens.get(msg.get("asset_id"))
                         if hit and asks:
                             idx, side = hit
-                            update(idx, "polymarket",
-                                   {f"{side}_buy": min(asks)}, "polymarket")
+                            update(
+                                idx,
+                                "polymarket",
+                                {f"{side}_buy": min(asks)},
+                                "polymarket",
+                            )
                         continue
                     if t == "best_bid_ask":
                         items = [msg]
@@ -152,8 +163,12 @@ async def run_polymarket():
                         ask = it.get("best_ask")
                         if hit and ask not in (None, ""):
                             idx, side = hit
-                            update(idx, "polymarket",
-                                   {f"{side}_buy": float(ask)}, "polymarket")
+                            update(
+                                idx,
+                                "polymarket",
+                                {f"{side}_buy": float(ask)},
+                                "polymarket",
+                            )
         finally:
             pinger.cancel()
 
@@ -161,12 +176,12 @@ async def run_polymarket():
 def load_kalshi_credentials(path):
     """Parse the Kalshi download:
 
-        -----BEGIN RSA PRIVATE KEY-----
-        <base64 lines>
-        -----END RSA PRIVATE KEY-----
+    -----BEGIN RSA PRIVATE KEY-----
+    <base64 lines>
+    -----END RSA PRIVATE KEY-----
 
-        API Key ID            <- heading
-        <the key id>
+    API Key ID            <- heading
+    <the key id>
     """
     global KALSHI_KEY_ID, KALSHI_PRIVATE_KEY
     from cryptography.hazmat.primitives import serialization
@@ -176,29 +191,32 @@ def load_kalshi_credentials(path):
 
     m = re.search(
         r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----",
-        text, re.S,
+        text,
+        re.S,
     )
     if not m:
         raise ValueError("no PEM private key block found")
     pem = m.group(0)
 
     # Everything after the END line: a heading, then the key id on the next line
-    rest = [ln.strip() for ln in text[m.end():].splitlines() if ln.strip()]
+    rest = [ln.strip() for ln in text[m.end() :].splitlines() if ln.strip()]
     key_id = None
     for i, ln in enumerate(rest):
         if "Key ID" in ln:
             key_id = rest[i + 1]
             break
-    if key_id is None and rest:          # no recognizable heading: fall back to last line
+    if key_id is None and rest:  # no recognizable heading: fall back to last line
         key_id = rest[-1]
     if not key_id:
         raise ValueError("no API key id found after the private key")
-    
+
     from cryptography.hazmat.primitives.asymmetric import ed25519
 
     KALSHI_PRIVATE_KEY = serialization.load_pem_private_key(pem.encode(), password=None)
     if not isinstance(KALSHI_PRIVATE_KEY, ed25519.Ed25519PrivateKey):
-        raise ValueError(f"expected an Ed25519 key, got {type(KALSHI_PRIVATE_KEY).__name__}")
+        raise ValueError(
+            f"expected an Ed25519 key, got {type(KALSHI_PRIVATE_KEY).__name__}"
+        )
     KALSHI_KEY_ID = key_id
 
 
@@ -214,12 +232,18 @@ def kalshi_headers():
 
 async def run_kalshi():
     async with websockets.connect(KALSHI_WS, additional_headers=kalshi_headers()) as ws:
-        await ws.send(json.dumps({
-            "id": 1,
-            "cmd": "subscribe",
-            "params": {"channels": ["ticker"],
-                       "market_tickers": list(kalshi_tickers)},
-        }))
+        await ws.send(
+            json.dumps(
+                {
+                    "id": 1,
+                    "cmd": "subscribe",
+                    "params": {
+                        "channels": ["ticker"],
+                        "market_tickers": list(kalshi_tickers),
+                    },
+                }
+            )
+        )
         async for raw in ws:
             msg = json.loads(raw)
             if msg.get("type") != "ticker":
@@ -230,9 +254,7 @@ async def run_kalshi():
                 continue
             ya, na = d.get("yes_ask_dollars"), d.get("no_ask_dollars")
             if ya is not None and na is not None:
-                update(idx, "kalshi",
-                       {"yes_buy": ya, "no_buy": na},
-                       "kalshi")
+                update(idx, "kalshi", {"yes_buy": ya, "no_buy": na}, "kalshi")
 
 
 # ---------- reconnect wrapper ----------
@@ -284,12 +306,14 @@ async def main(a):
             sys.exit(f"Could not load Kalshi credentials from {key_file!r}: {e}")
 
     for idx, (name, slug, ticker) in enumerate(zip(names, polys, kalshis)):
-        candidates.append({
-            "candidate": name,
-            "partition": idx,                      # auto-assigned
-            "polymarket": {"yes_buy": None, "no_buy": None, "ts": None},
-            "kalshi": {"yes_buy": None, "no_buy": None, "ts": None},
-        })
+        candidates.append(
+            {
+                "candidate": name,
+                "partition": idx,  # auto-assigned
+                "polymarket": {"yes_buy": None, "no_buy": None, "ts": None},
+                "kalshi": {"yes_buy": None, "no_buy": None, "ts": None},
+            }
+        )
         get_poly(idx, slug)
         if ticker.lower() not in SKIP_VALUES and creds_ok:
             get_kalshi(idx, ticker)
@@ -313,25 +337,65 @@ async def main(a):
         producer.flush(5)
 
 
+def legacy_topic_allowed(topic):
+    """The old explicit-list format must not write into production pipeline topics."""
+    from settings import stage_settings
+
+    reserved = {
+        stage_settings(stage).output_topic
+        for stage in ("events", "markets", "quotes", "tracker")
+    }
+    return topic not in reserved
+
+
+async def run_pipeline_tracker():
+    """Default mode: use the matches produced by the pipeline, not manual lists."""
+    from helpers.websocket_tracker import WebSocketTracker
+    from settings import stage_settings
+
+    if not KALSHI_KEY_FILE:
+        raise RuntimeError(
+            "Add .secrets/kalshi-key.txt or set KALSHI_KEY_FILE for Kalshi WebSockets"
+        )
+    load_kalshi_credentials(KALSHI_KEY_FILE)
+    await WebSocketTracker(stage_settings("tracker"), kalshi_headers).run()
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 1:
+        try:
+            asyncio.run(run_pipeline_tracker())
+        except KeyboardInterrupt:
+            pass
+        sys.exit(0)
+
+    # Keep Maanush's original explicit-list command available.
     ap = argparse.ArgumentParser(
         description="Stream Polymarket/Kalshi prices for several candidates "
-                    "into one Kafka topic (one partition per candidate, "
-                    "in the order given)."
+        "into one Kafka topic (one partition per candidate, "
+        "in the order given)."
     )
     ap.add_argument("topic", help="Kafka topic to publish to")
     ap.add_argument("poly_markets", help="Comma-separated Polymarket slugs")
-    ap.add_argument("kalshi_markets",
-                    help='Comma-separated Kalshi tickers, same order; use '
-                         '"none" or "-" for an entry to skip, or a lone "none" '
-                         'to skip Kalshi entirely')
+    ap.add_argument(
+        "kalshi_markets",
+        help="Comma-separated Kalshi tickers, same order; use "
+        '"none" or "-" for an entry to skip, or a lone "none" '
+        "to skip Kalshi entirely",
+    )
     ap.add_argument("names", help="Comma-separated candidate names, same order")
     ap.add_argument("--bootstrap", default=None, help="Kafka bootstrap servers")
-    ap.add_argument("--kalshi-key-file", default=None,
-                    help="Path to the .txt file downloaded from Kalshi "
-                         "(private key + API key id)")
+    ap.add_argument(
+        "--kalshi-key-file",
+        default=None,
+        help="Path to the .txt file downloaded from Kalshi (private key + API key id)",
+    )
     ap.add_argument("--verbose", action="store_true", help="Print each message sent")
     a = ap.parse_args()
+    if not legacy_topic_allowed(a.topic):
+        ap.error(
+            "For pipeline topics, run prod/market_tracker.py without arguments. Legacy lists need a separate topic."
+        )
 
     if a.bootstrap:
         BOOTSTRAP = a.bootstrap

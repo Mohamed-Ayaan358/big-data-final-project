@@ -1,4 +1,4 @@
-"""Fetch matched YES and NO asks and screen both directions for potential arbitrage."""
+"""Fetch one REST snapshot at startup; live_quotes.py handles WebSocket updates."""
 
 import json
 import os
@@ -11,22 +11,28 @@ from decimal import Decimal, InvalidOperation
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 from helpers.kafka import (
     create_consumer,
     json_dataframe,
     publish_records,
     read_records,
-    save_frame,
 )
 from helpers.market_links import prepare_trade_links
 from helpers.matching import compatible_outcomes
 from helpers.sections import pair_section, section_index
+from helpers.live_quotes import (
+    load_pairs,
+    save_json,
+    quote_check_time,
+    quote_is_current,
+)
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from settings import (
+    LOG_TIMEZONE,
     QUOTE_WORKERS,
-    REFRESH_SECONDS,
     REQUEST_INTERVAL,
     SPARK_SHUFFLE_PARTITIONS,
     stage_settings,
@@ -202,24 +208,28 @@ def directional_record(match, buy_yes_exchange, buy_no_exchange, now, quote_cach
     ask = buy["ask"]
     total_cost = ask + no_ask if ask is not None and no_ask is not None else None
     spread = 1.0 - total_cost if total_cost is not None else None
-    size = min(buy["ask_size"], no_size) if spread is not None else None
+    sizes = (buy["ask_size"], no_size)
+    size = min(sizes) if all(s is not None and s > 0 for s in sizes) else None
     quotes = (buy, no_quote) if no_quote else (buy,)
     gap = (
         abs((buy["fetched_at"] - no_quote["fetched_at"]).total_seconds())
-        if no_quote else None
+        if no_quote
+        else None
     )
     age = max((now - q["fetched_at"]).total_seconds() for q in quotes)
-    book_ages = [
-        (now - q["exchange_timestamp"]).total_seconds()
-        for q in quotes
-        if q["exchange_timestamp"] is not None
-    ]
-    # Check local fetch times and any exchange-provided book timestamp.
+    uses_websocket_health = len(quotes) == 2 and all(
+        q.get("stream_connected") is not None for q in quotes
+    )
+    health_age = max((now - quote_check_time(q)).total_seconds() for q in quotes)
+    # Quiet streamed books remain valid while both connections confirm continuity.
     recent = (
-        age <= MAX_FETCH_AGE_SECONDS
-        and gap is not None
-        and gap <= MAX_PAIR_FETCH_GAP_SECONDS
-        and all(0 <= a <= MAX_FETCH_AGE_SECONDS for a in book_ages)
+        len(quotes) == 2
+        and all(quote_is_current(q, now) for q in quotes)
+        and (
+            uses_websocket_health
+            or gap is not None
+            and gap <= MAX_PAIR_FETCH_GAP_SECONDS
+        )
     )
     adjusted = spread - COST_BUFFER if spread is not None else None
     return {
@@ -244,28 +254,42 @@ def directional_record(match, buy_yes_exchange, buy_no_exchange, now, quote_cach
         "gross_spread": spread,
         "spread_after_buffer": adjusted,
         "top_size": size,
-        "gross_profit_at_top_size": spread * size if spread is not None else None,
+        "gross_profit_at_top_size": spread * size
+        if spread is not None and size is not None
+        else None,
         "fetch_gap_seconds": gap,
         "max_fetch_age_seconds": age,
         "recent_snapshot": recent,
+        "uses_websocket_health": uses_websocket_health,
+        "max_health_age_seconds": health_age if uses_websocket_health else None,
         "is_candidate": bool(
-            adjusted is not None and adjusted > 0 and size > 0 and recent
+            adjusted is not None
+            and adjusted > 0
+            and size is not None
+            and size > 0
+            and recent
         ),
         "quote_error": "; ".join(q["error"] for q in quotes if q["error"])
         or ("Polymarket NO token unavailable" if no_quote is None else None),
     }
 
 
+def log_quote_fetch(message):
+    now = datetime.now(ZoneInfo(LOG_TIMEZONE)).strftime("%Y-%m-%d %H:%M:%S %Z")
+    print(f"[QUOTE FETCH] {now} | {message}", flush=True)
+
+
 def collect_rest_quotes(matches):
     """Fetch one snapshot per contract, keyed by (exchange, contract_id)."""
-    # Temporary REST collector: replace with Maanush's WebSocket quote source.
-    # Preserve bid/ask, sizes, fetched_at, exchange_timestamp and error fields.
+    # Startup only. Continuous updates come from market_tracker.py over Kafka.
     keys = {}
     for match in matches:
         keys[("kalshi", str(match["kalshi_contract_id"]))] = None
         keys[("polymarket", str(match["polymarket_contract_id"]))] = None
         if match.get("polymarket_no_token_id"):
             keys[("polymarket", str(match["polymarket_no_token_id"]))] = None
+    started = time.monotonic()
+    log_quote_fetch(f"START: fetching {len(keys)} unique contracts once")
     lock = threading.Lock()
     next_request = [time.monotonic()]
 
@@ -276,8 +300,19 @@ def collect_rest_quotes(matches):
         time.sleep(max(0, scheduled - time.monotonic()))
         return key, fetch_quote(*key)
 
-    with ThreadPoolExecutor(max_workers=QUOTE_WORKERS) as workers:
-        return dict(workers.map(fetch_one, keys))
+    try:
+        with ThreadPoolExecutor(max_workers=QUOTE_WORKERS) as workers:
+            results = dict(workers.map(fetch_one, keys))
+    except Exception as error:
+        log_quote_fetch(
+            f"FAILED: {type(error).__name__}; elapsed {time.monotonic() - started:.1f}s"
+        )
+        raise
+    errors = sum(bool(record.get("error")) for record in results.values())
+    log_quote_fetch(
+        f"FINISHED: {len(results)} requests completed, {errors} errors; elapsed {time.monotonic() - started:.1f}s"
+    )
+    return results
 
 
 def lookup_no_token(yes_token):
@@ -293,7 +328,14 @@ def lookup_no_token(yes_token):
             if len(tokens) == len(outcomes) == 2 and set(outcomes) == {"yes", "no"}:
                 if str(tokens[outcomes.index("yes")]) == yes_token:
                     return str(tokens[outcomes.index("no")])
-    except (HTTPError, URLError, TimeoutError, KeyError, TypeError, ValueError) as error:
+    except (
+        HTTPError,
+        URLError,
+        TimeoutError,
+        KeyError,
+        TypeError,
+        ValueError,
+    ) as error:
         print(f"Polymarket NO token lookup failed for {yes_token}: {error}")
     return None
 
@@ -306,8 +348,6 @@ def process_matches(spark, config, records):
         F.col("cosine_similarity") > config.threshold
     )
 
-    save_frame(matches_df, config.data_dir, "quotes/market-input")
-
     # HTTP calls run in Python on the driver; collect only the selected pairs.
     matches = [
         row.asDict(recursive=True)
@@ -315,16 +355,17 @@ def process_matches(spark, config, records):
     ]
     if not matches:
         print("No market pairs above the requested threshold; no API calls made")
-        return
+        return [], {}
     for match in matches:
         for field in ("match_id", "kalshi_contract_id", "polymarket_contract_id"):
             if not match.get(field):
                 raise ValueError(f"Match missing {field}")
     print(f"Loaded {len(matches)} pairs from Kafka")
 
-    # 2. Fetch each market ticker or token once per cycle.
+    # 2. Fetch each market ticker or token once at startup.
     quote_cache = collect_rest_quotes(matches)
     compare_quotes(spark, config, matches, quote_cache)
+    return matches, quote_cache
 
 
 def compare_quotes(spark, config, matches, quote_cache):
@@ -333,12 +374,14 @@ def compare_quotes(spark, config, matches, quote_cache):
     COST_BUFFER = config.cost_buffer
     QUOTE_SCHEMA = """exchange STRING, contract_id STRING, bid DOUBLE, ask DOUBLE,
         bid_size DOUBLE, ask_size DOUBLE, no_ask DOUBLE, no_ask_size DOUBLE,
-        exchange_timestamp TIMESTAMP, error STRING, fetched_at TIMESTAMP"""
+        exchange_timestamp TIMESTAMP, error STRING, fetched_at TIMESTAMP,
+        stream_connected BOOLEAN, stream_checked_at TIMESTAMP"""
     quotes_df = spark.createDataFrame(list(quote_cache.values()), QUOTE_SCHEMA).cache()
     quotes_df.count()
-    quotes_df.orderBy("exchange", "contract_id").show(100, truncate=False)
-    print("Failed requests:")
-    quotes_df.filter(F.col("error").isNotNull()).show(100, truncate=False)
+    if getattr(config, "show_tables", True):
+        quotes_df.orderBy("exchange", "contract_id").show(100, truncate=False)
+        print("Failed requests:")
+        quotes_df.filter(F.col("error").isNotNull()).show(100, truncate=False)
 
     # 3. Score both YES/NO directions, then show candidates that pass timing and size checks.
     # A positive spread is a candidate for settlement and fee review.
@@ -358,7 +401,8 @@ def compare_quotes(spark, config, matches, quote_cache):
         buy_yes_ask DOUBLE, buy_no_ask DOUBLE, total_cost DOUBLE, no_quote_is_implied BOOLEAN,
         gross_spread DOUBLE, spread_after_buffer DOUBLE,
         top_size DOUBLE, gross_profit_at_top_size DOUBLE, fetch_gap_seconds DOUBLE,
-        max_fetch_age_seconds DOUBLE, recent_snapshot BOOLEAN, is_candidate BOOLEAN, quote_error STRING"""
+        max_fetch_age_seconds DOUBLE, recent_snapshot BOOLEAN, is_candidate BOOLEAN, quote_error STRING,
+        uses_websocket_health BOOLEAN, max_health_age_seconds DOUBLE"""
 
     arbitrage_df = spark.createDataFrame(comparisons, COMPARISON_SCHEMA).cache()
     arbitrage_df.count()
@@ -367,31 +411,35 @@ def compare_quotes(spark, config, matches, quote_cache):
         F.desc("spread_after_buffer")
     )
 
-    # Display all comparisons with relevant columns
-    print("All directional comparisons:")
-    arbitrage_df.select(
-        F.col("kalshi_title").alias("Kalshi Title"),
-        F.col("polymarket_title").alias("Polymarket Title"),
-        F.col("buy_yes_exchange").alias("Buy YES"),
-        F.round("buy_yes_ask", 4).alias("YES Price"),
-        F.col("buy_no_exchange").alias("Buy NO"),
-        F.round("buy_no_ask", 4).alias("NO Price"),
-        F.round("gross_spread", 4).alias("Spread"),
-    ).orderBy(F.desc_nulls_last("Spread")).show(100, truncate=False)
+    if getattr(config, "show_tables", True):
+        # Display all comparisons with relevant columns
+        print("All directional comparisons:")
+        arbitrage_df.select(
+            F.col("kalshi_title").alias("Kalshi Title"),
+            F.col("polymarket_title").alias("Polymarket Title"),
+            F.col("buy_yes_exchange").alias("Buy YES"),
+            F.round("buy_yes_ask", 4).alias("YES Price"),
+            F.col("buy_no_exchange").alias("Buy NO"),
+            F.round("buy_no_ask", 4).alias("NO Price"),
+            F.round("gross_spread", 4).alias("Spread"),
+        ).orderBy(F.desc_nulls_last("Spread")).show(100, truncate=False)
 
-    # Display only potential arbitrage opportunities
-    print("Potential arbitrage opportunities:")
-    opportunities_df.select(
-        F.col("kalshi_title").alias("Kalshi Title"),
-        F.col("polymarket_title").alias("Polymarket Title"),
-        F.col("buy_yes_exchange").alias("Buy YES"),
-        F.round("buy_yes_ask", 4).alias("YES Price"),
-        F.col("buy_no_exchange").alias("Buy NO"),
-        F.round("buy_no_ask", 4).alias("NO Price"),
-        F.round("gross_spread", 4).alias("Spread"),
-    ).show(100, truncate=False)
-    save_frame(quotes_df, config.data_dir, "quotes/snapshots")
-    save_frame(arbitrage_df, config.data_dir, "quotes/comparisons")
+        # Display only potential arbitrage opportunities
+        print("Potential arbitrage opportunities:")
+        opportunities_df.select(
+            F.col("kalshi_title").alias("Kalshi Title"),
+            F.col("polymarket_title").alias("Polymarket Title"),
+            F.col("buy_yes_exchange").alias("Buy YES"),
+            F.round("buy_yes_ask", 4).alias("YES Price"),
+            F.col("buy_no_exchange").alias("Buy NO"),
+            F.round("buy_no_ask", 4).alias("NO Price"),
+            F.round("gross_spread", 4).alias("Spread"),
+        ).show(100, truncate=False)
+    else:
+        print(
+            f"Spark screening: {opportunities_df.count()} potential directions",
+            flush=True,
+        )
     recorded_at = checked_at.isoformat()
     updates = []
     for record in quote_cache.values():
@@ -415,15 +463,7 @@ def compare_quotes(spark, config, matches, quote_cache):
     publish_records(config.broker, config.output_topic, updates, ["key"])
 
 
-def main():
-    config = stage_settings("quotes")
-    if (
-        not -1 <= config.threshold <= 1
-        or config.cost_buffer < 0
-        or config.idle_seconds <= 0
-        or config.max_records <= 0
-    ):
-        raise ValueError("Invalid threshold, buffer or limits")
+def create_spark():
     os.environ["PYSPARK_PYTHON"] = sys.executable
     spark = (
         SparkSession.builder.config(
@@ -436,65 +476,65 @@ def main():
     )
     spark.sparkContext.setLogLevel("WARN")
     spark.conf.set("spark.sql.session.timeZone", "UTC")
-    try:
-        run_rest_polling(spark, config)
-    finally:
-        spark.stop()
+    return spark
 
 
-def run_rest_polling(spark, config):
-    """Temporary polling loop; retain comparisons when switching quote sources."""
-    # Replace this loop with consumption of Maanush's WebSocket quote updates.
-    # Feed the latest snapshots into compare_quotes(); do not run both collectors.
-    state_path = config.data_dir / "tracked_pairs.json"
-    saved = json.loads(state_path.read_text()) if state_path.exists() else {}
-    known = {key: value for key, value in saved.items() if compatible_outcomes(value)}
+def seed_quotes(spark, config):
+    """Read matches, fetch prices once, and save the handoff to the tracker."""
+    started = time.monotonic()
+    section = os.environ.get("BD_SECTION", "all")
+    known = load_pairs(config.data_dir, section)
     consumer = create_consumer(config.broker, config.input_topic, config.group)
     try:
-        while True:
-            started = time.monotonic()
-            with read_records(
-                config.broker,
-                config.input_topic,
-                config.group,
-                config.idle_seconds,
-                config.max_records,
-                consumer=consumer,
-            ) as records:
-                for record in records:
-                    if compatible_outcomes(record):
+        with read_records(
+            config.broker,
+            config.input_topic,
+            config.group,
+            config.idle_seconds,
+            config.max_records,
+            consumer=consumer,
+        ) as records:
+            index = section_index(config.data_dir)
+            for record in records:
+                if compatible_outcomes(record):
+                    record["section"] = pair_section(record, index)
+                    if section == "all" or record["section"] == section:
                         known[record["match_id"]] = record
-                if known:
-                    index = section_index(config.data_dir)
-                    no_tokens = {
-                        str(pair["polymarket_contract_id"]): pair["polymarket_no_token_id"]
-                        for pair in known.values() if pair.get("polymarket_no_token_id")
-                    }
-                    for pair in known.values():
-                        pair["section"] = pair_section(pair, index)
-                        if not pair.get("polymarket_no_token_id") and pair.get("polymarket_contract_id"):
-                            yes_token = str(pair["polymarket_contract_id"])
-                            if yes_token not in no_tokens:
-                                no_tokens[yes_token] = lookup_no_token(yes_token)
-                            if no_tokens[yes_token]:
-                                pair["polymarket_no_token_id"] = no_tokens[yes_token]
-                    try:
-                        process_matches(spark, config, list(known.values()))
-                    finally:
-                        # These small per-cycle tables must not accumulate in live mode.
-                        spark.catalog.clearCache()
-                    # Save tracked pairs before acknowledging Kafka so restarts refresh them too.
-                    state_path.parent.mkdir(parents=True, exist_ok=True)
-                    temporary = state_path.with_suffix(".tmp")
-                    temporary.write_text(json.dumps(known))
-                    temporary.replace(state_path)
-                else:
-                    print("Waiting for market pairs")
-            if not config.watch:
-                break
-            time.sleep(max(0, REFRESH_SECONDS - (time.monotonic() - started)))
+            no_tokens = {}
+            for pair in known.values():
+                if not pair.get("polymarket_no_token_id"):
+                    yes_token = str(pair["polymarket_contract_id"])
+                    if yes_token not in no_tokens:
+                        no_tokens[yes_token] = lookup_no_token(yes_token)
+                    pair["polymarket_no_token_id"] = no_tokens[yes_token]
+            matches, cache = (
+                process_matches(spark, config, list(known.values()))
+                if known
+                else ([], {})
+            )
+            # Persist before Kafka commits. The next workers need no repeat REST fetch.
+            save_json(
+                config.data_dir / "tracked_pairs.json",
+                {p["match_id"]: p for p in matches},
+            )
+            save_json(config.data_dir / "quote_cache.json", list(cache.values()))
+            log_quote_fetch(
+                f"Startup snapshot finished: {len(matches)} pairs; total stage {time.monotonic() - started:.1f}s. WebSockets take over."
+            )
     finally:
         consumer.close()
+        spark.catalog.clearCache()
+
+
+def main():
+    config = stage_settings("quotes")
+    if not -1 <= config.threshold <= 1 or config.cost_buffer < 0:
+        raise ValueError("Invalid threshold or cost buffer")
+    spark = create_spark()
+    try:
+        seed_quotes(spark, config)
+    finally:
+        spark.stop()
 
 
 if __name__ == "__main__":

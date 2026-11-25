@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 from helpers.kafka import ensure_topics
+from helpers.live_quotes import load_pairs
 from settings import BROKER, DATA_DIR, KAFKA_PARTITIONS, stage_settings
 
 PROD = Path(__file__).resolve().parent
@@ -28,7 +29,7 @@ class PipelineJob:
     def running(self):
         return self.process is not None and self.process.poll() is None
 
-    def start(self, section):
+    def start(self, section, resume=False):
         if section not in ("sports", "politics", "all"):
             raise ValueError("Unknown section")
         with self.lock:
@@ -37,6 +38,13 @@ class PipelineJob:
             self.stopped = False
             self.section = section
             DATA_DIR.mkdir(parents=True, exist_ok=True)
+            (DATA_DIR / "websocket_status.txt").unlink(missing_ok=True)
+            environment = os.environ.copy()
+            environment.pop("BD_RESUME_LIVE", None)
+            if resume:
+                if not load_pairs(DATA_DIR, section):
+                    raise ValueError("No saved pairs to resume; start discovery first")
+                environment["BD_RESUME_LIVE"] = "1"
             with self.log_path.open("w") as log:
                 log.write(f"Starting {section} pipeline...\n")
                 log.flush()
@@ -45,6 +53,7 @@ class PipelineJob:
                     stdout=log,
                     stderr=subprocess.STDOUT,
                     start_new_session=True,
+                    env=environment,
                 )
 
     def stop(self):
@@ -78,7 +87,23 @@ class PipelineJob:
                 "section": self.section,
                 "exit_code": code,
                 "log": self.recent_log(),
+                "websockets": self.websocket_status(running),
             }
+
+    def websocket_status(self, running):
+        if not running:
+            return "[WEB SOCKET CALL] Tracker is not running."
+        path = DATA_DIR / "websocket_status.txt"
+        try:
+            text = path.read_text()
+            age = time.time() - path.stat().st_mtime
+        except FileNotFoundError:
+            return (
+                "[WEB SOCKET CALL] Waiting for discovery and initial prices to finish."
+            )
+        if age > 30:
+            return f"[WEB SOCKET CALL] Status is {age:.0f}s old; check the worker log.\n{text}"
+        return text
 
     def recent_log(self):
         if not self.log_path.exists():
@@ -95,12 +120,14 @@ def main():
     if section not in ("sports", "politics", "all"):
         raise ValueError("Choose sports, politics or all")
     topics = [
-        stage_settings(stage).output_topic for stage in ("events", "markets", "quotes")
+        stage_settings(stage).output_topic
+        for stage in ("events", "markets", "quotes", "tracker")
     ]
     ensure_topics(BROKER, topics, KAFKA_PARTITIONS)
     env = os.environ.copy()
     env.pop("SPARK_HOME", None)  # Use the JARs installed with this Python's PySpark.
     env["PYTHONUNBUFFERED"] = "1"
+    env["BD_SECTION"] = section
     if sys.platform == "darwin":
         env["JAVA_HOME"] = subprocess.check_output(
             ["/usr/libexec/java_home", "-v", "21"], text=True
@@ -124,17 +151,31 @@ def main():
     signal.signal(signal.SIGTERM, interrupted)
     try:
         archiver = launch("kafka.py")
-        quotes = launch("quotes.py")
-        for filename, arguments in [("events.py", [section]), ("markets.py", [])]:
+        # A normal Start discovers and seeds once. Reconnecting existing workers
+        # can reuse their saved IDs instead of repeating the API discovery.
+        stages = [("events.py", [section]), ("markets.py", []), ("quotes.py", [])]
+        if os.environ.get("BD_RESUME_LIVE") == "1":
+            if not load_pairs(DATA_DIR, section):
+                raise ValueError("No saved pairs to resume")
+            print(
+                "Resuming saved contract IDs; no discovery or REST price fetch.",
+                flush=True,
+            )
+            stages = []
+        for filename, arguments in stages:
             child = launch(filename, *arguments)
             while child.poll() is None:
-                if archiver.poll() is not None or quotes.poll() is not None:
+                if archiver.poll() is not None:
                     raise RuntimeError("A live worker stopped; check the log")
                 time.sleep(0.5)
             if child.returncode:
                 raise RuntimeError(f"{filename} failed; check the log")
+        tracker = launch("market_tracker.py")
+        comparisons = launch("live_quotes.py")
         while True:
-            if archiver.poll() is not None or quotes.poll() is not None:
+            if any(
+                worker.poll() is not None for worker in (archiver, tracker, comparisons)
+            ):
                 raise RuntimeError("A live worker stopped; check the log")
             time.sleep(1)
     finally:

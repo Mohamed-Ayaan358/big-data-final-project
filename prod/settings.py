@@ -11,9 +11,11 @@ if sys.platform == "darwin" and Path("/etc/ssl/cert.pem").is_file():
     os.environ.setdefault("SSL_CERT_FILE", "/etc/ssl/cert.pem")
     os.environ.setdefault("REQUESTS_CA_BUNDLE", "/etc/ssl/cert.pem")
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
-BROKER = "127.0.0.1:9092"
+DATA_DIR = Path(os.environ.get("BD_DATA_DIR", Path(__file__).resolve().parent / "data"))
+BROKER = os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
 KAFKA_PARTITIONS = 3
+TOPIC_PREFIX = os.environ.get("BD_TOPIC_PREFIX", "")
+GROUP_PREFIX = os.environ.get("BD_GROUP_PREFIX", "prod")
 
 # Matching settings
 SECTION = "Sports"
@@ -23,11 +25,11 @@ SIMILARITY_THRESHOLD = 0.9
 ALIASES_FILE = None
 REQUIRE_SAME_LABEL = False
 
-# Live price settings: requests are paced across a small worker pool.
-WATCH_QUOTES = True
-REFRESH_SECONDS = 15
+# REST requests are used once at startup. WebSockets supply subsequent prices.
 QUOTE_WORKERS = 4
 REQUEST_INTERVAL = 0.15
+WEBSOCKET_STATUS_SECONDS = 10  # Log health; this does not request exchange prices.
+LOG_TIMEZONE = "America/New_York"
 COST_BUFFER = 0.0
 BATCH_SECONDS = 5
 ARCHIVE_ROWS = 1000
@@ -48,26 +50,38 @@ def stage_settings(stage):
             section=SECTION,
             event_limit=EVENT_LIMIT,
             top_events=TOP_EVENTS,
-            output_topic="matched-events",
+            output_topic=TOPIC_PREFIX + "matched-events",
         ),
         "markets": dict(
-            input_topic="matched-events",
-            output_topic="matched-markets",
-            group="prod-market-matcher",
+            input_topic=TOPIC_PREFIX + "matched-events",
+            output_topic=TOPIC_PREFIX + "matched-markets",
+            group=GROUP_PREFIX + "-market-matcher",
             aliases=ALIASES_FILE,
             require_same_label=REQUIRE_SAME_LABEL,
         ),
         "quotes": dict(
-            input_topic="matched-markets",
-            output_topic="quote-updates",
-            group="prod-quote-fetcher",
+            input_topic=TOPIC_PREFIX + "matched-markets",
+            output_topic=TOPIC_PREFIX + "quote-updates",
+            group=GROUP_PREFIX + "-quote-fetcher",
             cost_buffer=COST_BUFFER,
-            watch=WATCH_QUOTES,
+            show_tables=True,
+        ),
+        "tracker": dict(
+            input_topic=TOPIC_PREFIX + "matched-markets",
+            output_topic=TOPIC_PREFIX + "market-ticks",
+            group=GROUP_PREFIX + "-websocket-tracker",
+        ),
+        "live": dict(
+            input_topic=TOPIC_PREFIX + "market-ticks",
+            output_topic=TOPIC_PREFIX + "quote-updates",
+            group=GROUP_PREFIX + "-live-comparisons",
+            cost_buffer=COST_BUFFER,
+            show_tables=False,
         ),
         "archive": dict(
-            topic="quote-updates",
-            group="prod-parquet-history",
-            output=DATA_DIR / "history",
+            topic=TOPIC_PREFIX + "quote-updates",
+            group=GROUP_PREFIX + "-parquet-history",
+            output=DATA_DIR / "latest",
             watch=True,
         ),
     }
