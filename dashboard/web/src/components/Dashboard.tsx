@@ -5,13 +5,15 @@ import { Chart } from "./Chart";
 import { PipelineControls } from "./PipelineControls";
 import { PipelineStages } from "./PipelineStages";
 import { Pairs, spreadTone } from "./Pairs";
+import { TradeLinks } from "./TradeLinks";
+import { sortComparisons, sortQuotes } from "../quoteSorting";
 import {
-  type Board, type Comparison, agoSeconds, cents, headline, isStale, leadOf, money, navigate, num, signed, spreadOf, title,
+  type Board, type Comparison, agoSeconds, cents, headline, isStale, leadOf, liveTitle, money, navigate, num, signed, spreadOf, title,
   toCents, useBoard, useHistory,
 } from "../lib";
 
 const DISCLAIMER =
-  "Similarity is not settlement verification. Spreads are gross: fees excluded, NO asks implied from YES bids. Live prices are best asks from the WebSocket feed; fees excluded. Analysis only. No orders are placed.";
+  "Similarity is not settlement verification. Spreads are gross: fees excluded. NO prices use the separate Polymarket NO book and Kalshi opposing bids. Live prices are best asks from the WebSocket feed; fees excluded. Analysis only. No orders are placed.";
 
 function Wordmark() {
   return (
@@ -30,12 +32,11 @@ function Lead({ board }: { board: Board }) {
   let heading = "Best spread right now";
 
   if (lead?.source === "live") {
-    const ageText = lead.age == null ? "unknown age" : `${agoSeconds(Math.max(0, lead.age))} old`;
     heading = stale || (value ?? 0) <= 0 ? "Closest pair to $1 on the live feed" : "Best spread on the live feed";
     if (stale) {
-      verdict = `Not trusted. Oldest leg is ${ageText}; the tracker sends only on a price change.`;
+      verdict = "Waiting for a valid book or connection-health confirmation. An unchanged price alone does not make a book stale.";
     } else if ((value ?? 0) > 0) {
-      verdict = `Potential candidate. Both legs priced within ${agoSeconds(Math.max(5, lead.age ?? 0))}.`;
+      verdict = "Potential candidate. Both books are tracked on healthy WebSocket connections.";
     } else {
       verdict = `Nothing open. The closest pair costs ${cents(-(value ?? 0))} more than $1.`;
     }
@@ -65,6 +66,7 @@ function Lead({ board }: { board: Board }) {
             <>
               <div className="text-xl font-medium leading-7 md:text-2xl">{lead.name}</div>
               <div className="mt-2 text-white/65">{lead.pairLine}</div>
+              <TradeLinks row={lead} />
               <div className="mt-4 flex items-start gap-3">
                 <span
                   aria-hidden
@@ -111,19 +113,6 @@ function Empty({ children }: { children: string }) {
   return <p className="rule-t py-10 text-white/65">{children}</p>;
 }
 
-/** Server-vetted https links to the market pages. No orders; pick the outcome on the exchange. */
-function TradeLinks({ row }: { row: Comparison }) {
-  const links = [["Kalshi", row.kalshi_trade_url], ["Polymarket", row.polymarket_trade_url]].filter(([, url]) => url);
-  if (!links.length) return null;
-  return (
-    <div className="mt-2 flex gap-4 text-[13px]">
-      {links.map(([name, url]) => (
-        <a key={name} href={url!} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:decoration-white">Open on {name}</a>
-      ))}
-    </div>
-  );
-}
-
 function Contracts({ rows }: { rows: Comparison[] }) {
   const [only, setOnly] = useState(false);
   const [minSim, setMinSim] = useState("");
@@ -131,16 +120,15 @@ function Contracts({ rows }: { rows: Comparison[] }) {
   const [all, setAll] = useState(false);
   const min = parseFloat(minSim);
   const q = query.trim().toLowerCase();
-  const score = (r: Comparison) => spreadOf(r) ?? -Infinity;
-  const shown = rows
+  const filtered = rows
     .filter((r) => !only || r.live_candidate === true)
     .filter((r) => Number.isNaN(min) || (r.cosine_similarity != null && r.cosine_similarity >= min))
-    .filter((r) => !q || [r.kalshi_title, r.kalshi_yes_label, r.polymarket_title, r.polymarket_yes_label].filter(Boolean).join(" ").toLowerCase().includes(q))
-    .sort((a, b) => (score(a) === score(b) ? 0 : score(a) < score(b) ? 1 : -1));
+    .filter((r) => !q || [r.kalshi_title, r.kalshi_yes_label, r.polymarket_title, r.polymarket_yes_label].filter(Boolean).join(" ").toLowerCase().includes(q));
+  const shown = sortComparisons(filtered);
   const visible = all ? shown : shown.slice(0, 12);
   return (
     <section className="wrap mt-24 md:mt-36" aria-labelledby="h-contracts">
-      <Heading note="Latest comparisons from Kafka backups, one row per direction, best spread first.">Matched contracts</Heading>
+      <Heading note="Fresh, usable pairs first, ranked by spread. Stale pairs follow; failed or missing quotes are last.">Matched contracts</Heading>
       <span id="h-contracts" className="sr-only">Matched contracts</span>
       <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4">
         <button type="button" className="pill-btn" aria-pressed={only} onClick={() => setOnly(!only)}>Candidates only</button>
@@ -166,10 +154,10 @@ function Contracts({ rows }: { rows: Comparison[] }) {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-[17px] font-medium leading-6">
                     {r.live_candidate === true && <span className="h-2 w-2 shrink-0 rounded-full bg-gap" style={{ boxShadow: "0 0 8px var(--color-gap)" }} aria-label="Live candidate" />}
-                    <span className="truncate">{r.kalshi_title ?? "—"}</span>
+                    <span className="min-w-0 break-words">{r.kalshi_title ?? "—"}</span>
                     {r.section && <span className="shrink-0 text-[12px] font-normal uppercase tracking-wide text-white/50">{r.section}</span>}
                   </div>
-                  <div className="mt-1 truncate text-sm text-white/60">{r.polymarket_title ?? "—"}</div>
+                  <div className="mt-1 break-words text-sm text-white/60">{r.polymarket_title ?? "—"}</div>
                   <div className="mt-2 text-[13px] text-white/65">
                     {stale ? "STALE" : r.live_candidate ? "YES — potential candidate" : "NO — checks not met"} · YES {title(r.buy_yes_exchange)}, NO {title(r.buy_no_exchange)} · similarity {num(r.cosine_similarity, 3)} · {r.match_status ?? "—"}
                   </div>
@@ -183,7 +171,7 @@ function Contracts({ rows }: { rows: Comparison[] }) {
                   </div>
                   {stale && (
                     <p className="mt-2 text-[13px] leading-5 text-white/65">
-                      Greyed out: quotes failed freshness checks, including a 120-second age limit. This saved spread isn’t a current candidate.
+                      Greyed out: a book is missing, an exchange disconnected, or connection-health confirmations stopped. Unchanged prices on healthy streams remain valid; untracked REST snapshots still expire.
                     </p>
                   )}
                 </div>
@@ -212,13 +200,12 @@ const midTrunc = (id: string) => (id.length > 14 ? `${id.slice(0, 6)}…${id.sli
 
 function Quotes({ rows }: { rows: Board["quotes"] }) {
   const [all, setAll] = useState(false);
-  // Errors first: a quote that failed is the thing to read before trusting a spread.
-  const sorted = [...rows].sort((a, b) => Number(!!b.error) - Number(!!a.error));
+  const sorted = sortQuotes(rows);
   const shown = all ? sorted : sorted.slice(0, 10);
   const errors = rows.filter((r) => r.error).length;
   return (
     <section className="wrap mt-24 md:mt-36">
-      <Heading note={rows.length ? `${errors} of ${rows.length} quotes failed. Failed quotes come first.` : undefined}>Quotes</Heading>
+      <Heading note={rows.length ? `${errors} of ${rows.length} quotes failed. Usable quotes first; failed or missing quotes last.` : undefined}>Quotes</Heading>
       {!rows.length ? <Empty>No quotes yet. Run prod/quotes.py.</Empty> : (
         <>
           <div className="hidden grid-cols-[110px_minmax(0,1fr)_80px_80px_90px_90px_200px] gap-x-4 pb-3 label md:grid">
@@ -276,10 +263,13 @@ export default function Dashboard() {
   const visibleComparisons = board.comparisons.filter(
     (comparison) => section === "all" || comparison.section === section
   );
-  const filteredBoard = { ...board, comparisons: visibleComparisons };
+  const visibleLive = board.live ? { ...board.live, rows: board.live.rows.filter(
+    (row) => section === "all" || row.section === section
+  ) } : null;
+  const filteredBoard = { ...board, comparisons: visibleComparisons, live: visibleLive };
   const [selected, setSelected] = useState<string | null>(null);
-  const liveRows = board.live?.rows ?? [];
-  const lead = headline(board.live);
+  const liveRows = visibleLive?.rows ?? [];
+  const lead = headline(visibleLive);
   const chosen = selected ?? lead?.row.candidate ?? liveRows[0]?.candidate ?? null;
   const history = useHistory(chosen, board.refreshedAt);
   const state = board.live?.state ?? "…";
@@ -298,7 +288,7 @@ export default function Dashboard() {
             <span className="hidden text-white/65 md:inline">
               {board.refreshedAt ? `Refreshed ${board.refreshedAt.toLocaleTimeString()}` : "Not refreshed yet"}
             </span>
-            <span className="text-white/60">Updates every 15 s</span>
+            <span className="text-white/60">Screen refresh every 15 s</span>
           </div>
         </div>
       </header>
@@ -319,7 +309,7 @@ export default function Dashboard() {
             <Empty>
               {board.live?.available
                 ? "No live prices yet. Waiting for the first message from the tracker."
-                : "Live feed is off. Start the dashboard with --kafka-broker and --live-topic."}
+                : "Start live updates to connect the WebSocket tracker."}
             </Empty>
           )}
         </section>
@@ -333,11 +323,11 @@ export default function Dashboard() {
               <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Candidate">
                 {liveRows.map((r) => (
                   <button key={r.candidate} type="button" className="pill-btn" aria-pressed={chosen === r.candidate} onClick={() => setSelected(r.candidate)}>
-                    {r.candidate}
+                    {liveTitle(r)}
                   </button>
                 ))}
               </div>
-              {chosen && <Chart points={history ?? []} candidate={chosen} />}
+              {chosen && <Chart points={history ?? []} candidate={liveRows.find(r => r.candidate === chosen) ? liveTitle(liveRows.find(r => r.candidate === chosen)!) : chosen} />}
             </>
           ) : <Empty>No live candidates yet. Start the live feed.</Empty>}
         </section>

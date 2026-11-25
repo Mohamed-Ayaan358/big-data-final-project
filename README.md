@@ -6,15 +6,32 @@ Compare real Kalshi and Polymarket contracts and screen their prices for potenti
 
 **Frontend:** `dashboard/web/` — React dashboard served by `dashboard/server.py`.
 
+First, discover and seed once:
+
 ```text
-Event APIs    -> prod/events.py
-                       | Kafka: matched-events
-Contract APIs -> prod/markets.py
-                       | Kafka: matched-markets
-Price APIs    -> prod/quotes.py
-                       | Kafka: quote-updates
-                prod/kafka.py -> Parquet -> dashboard/server.py -> React
+Event APIs -> events.py
+                 | Kafka: matched-events
+Contract APIs -> markets.py
+                 | Kafka: matched-markets
+Price APIs -> quotes.py (fetch once)
+                 | Kafka: quote-updates
+              kafka.py -> Latest Parquet -> Dashboard
 ```
+
+Then keep prices and comparisons live:
+
+```text
+Kafka: matched-markets (contract IDs)
+    |
+market_tracker.py <- WebSocket prices
+    | Kafka: market-ticks
+live_quotes.py (Spark comparisons)
+    | Kafka: quote-updates
+kafka.py -> Update latest Parquet -> Dashboard
+```
+
+The tracker and `quotes.py` read the same `matched-markets` topic. The dashboard
+also reads `market-ticks` directly for its live cards and chart.
 
 ## Run
 
@@ -31,54 +48,47 @@ Open **http://localhost:8050/app**, choose a section and click **Start live upda
 **Stop live updates** stops the workers. **Run details** shows progress and errors.
 The dashboard does not start Kafka.
 
-*The stage descriptions below preserve the earlier wording verbatim. See [pipeline instructions](prod/README.md) for current settings and commands.*
+In **Run details**, `[QUOTE FETCH]` shows the one-time REST fetch's start/finish
+in New York time, request/error counts and elapsed seconds. `[WEB SOCKET CALL]`
+shows timestamped connection health and data counts; `[WEB SOCKET DATA]` shows the
+latest actual book, title, prices, sizes and receive time. Status summaries refresh
+every 10 seconds; they do not poll exchange prices.
 
 ## What each stage does
 
-### 1. Discover matching events
+1. **`events.py` — discover events.** Fetches event metadata from both exchanges,
+   scores title/subtitle similarity with Spark, and publishes the top event pairs
+   to `matched-events`. Defaults: 2,000 events per exchange and 10 event pairs.
+2. **`markets.py` — match contracts.** Reads those event pairs, fetches their
+   contracts and publishes the best Polymarket match per Kalshi contract above
+   **0.9 similarity** to `matched-markets`. It preserves the Kalshi ticker and
+   separate Polymarket YES/NO token IDs. Similarity does not verify settlement rules.
+3. **`quotes.py` — seed prices once.** Reads the matched contracts from Kafka,
+   fetches each unique contract's initial prices through REST, saves the tracked
+   IDs and price cache, and publishes initial quotes/comparisons to `quote-updates`.
+   **It then exits; there is no repeating REST price timer.**
+4. **`market_tracker.py` — collect live prices.** Uses those contract IDs to
+   subscribe to exchange WebSockets and publishes price/size updates to `market-ticks`.
+   New pairs arriving through `matched-markets` expand its subscriptions automatically.
+5. **`live_quotes.py` — compare live prices.** Reads `market-ticks`, updates the
+   latest quote per contract and uses Spark to compare YES on one exchange with
+   NO on the other, in both directions. Results go to `quote-updates`.
+   It makes no REST price requests. Polymarket YES and NO arrive independently;
+   missing prices stay blank rather than becoming zero. Quiet prices stay valid
+   while connection health is confirmed; no price change alone causes greying.
+6. **`kafka.py` — update current results.** Upserts `quote-updates` into the latest
+   Parquet data by contract/pair ID. The dashboard reads it for quotes/comparisons
+   and also reads `market-ticks` for its live feed. Its 15-second screen refresh does not call exchange price APIs.
 
-[events.py](prod/events.py) defaults to `SECTION = "Sports"` and a target of
-2,000 open events per exchange. It resolves the Kalshi category to series
-tickers and sends the corresponding tag slug to Polymarket. It balances the
-sample sizes, embeds event titles and subtitles, then scores every Kalshi–
-Polymarket event pair with cosine similarity. It prints and publishes the top
-10 candidates to `matched-events`. Set `SECTION = "Politics"` to try Politics,
-or `SECTION = None` to scan across sections.
-
-### 2. Match markets within one event pair
-
-[markets.py](prod/markets.py) reads `matched-events` from the earliest
-available offsets and selects the first record ordered by partition and offset.
-It fetches active binary markets for that event pair, embeds each event title,
-market question, and YES label, and ranks Polymarket candidates for each
-Kalshi contract by cosine similarity.
-
-By default, the script keeps the top-ranked candidate per Kalshi contract,
-then publishes it to `matched-markets` if its similarity is strictly above
-`0.8` and the normalized YES labels match. For Polymarket, the script uses
-`groupItemTitle` as matching text and maps `outcomes` to `clobTokenIds` to
-preserve the separate YES and NO token IDs.
-
-### 3. Compare quotes in both directions
-
-[quotes.py](prod/quotes.py) reads `matched-markets` from the earliest
-available offsets and keeps pairs with similarity strictly above `0.9`. It
-fetches each unique YES quote once, using the Kalshi market ticker or
-Polymarket YES token ID, and compares both ways to buy YES on one exchange
-and NO on the other.
-
-The implied NO ask is `1 − YES bid`. The gross spread per pair is
-`1 − (YES ask + implied NO ask)`. A candidate requires a positive spread
-after the configured cost buffer, available size on both legs, and recent
-snapshots. The terminal output shows quote failures, directional comparisons,
-and potential opportunities. Settlement rules and actual fees still need
-review before a candidate can be treated as executable.
+Discovery and matching run once per Start; WebSocket collection, live comparisons
+and saving keep running until stopped. Rerun discovery/matching to find new pairs.
 
 ## Data and checks
 
-- Results: `prod/data/`; Kafka backups: `prod/data/history/`.
-- The dashboard loads new Parquet records and keeps the latest comparison for each trade direction.
-- A YES indicator means a potential candidate. Fees, liquidity and settlement rules still need consideration; no orders are placed.
+- Tracked IDs: `prod/data/tracked_pairs.json`; latest prices: `prod/data/quote_cache.json`.
+- Current quotes/comparisons: `prod/data/latest/` (at most 1,000 records per file). Updates replace existing rows/files; old backups remain outside the current view.
+- The dashboard loads updated Parquet records and keeps the latest comparison for each trade direction.
+- A candidate needs a positive spread, available size and valid books and healthy streams on both legs. Fees and settlement rules still need validation; no orders are placed.
 - Earlier implementations and notebooks: [Backups/](Backups/).
 
 ```bash

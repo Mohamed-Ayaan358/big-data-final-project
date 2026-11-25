@@ -9,3 +9,5 @@ prod/data/
 node_modules/
 dashboard/web/dist/
 .taste-skill/
+.secrets/
+.ruff_cache/

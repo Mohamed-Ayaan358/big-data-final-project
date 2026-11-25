@@ -1,4 +1,4 @@
-"""Save Kafka updates to Parquet. Shared Kafka code lives in helpers/kafka.py."""
+"""Update the latest Parquet rows from Kafka. Shared Kafka code lives in helpers/kafka.py."""
 
 from helpers.kafka import main
 

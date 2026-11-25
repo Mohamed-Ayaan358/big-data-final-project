@@ -7,6 +7,7 @@ type PipelineStatus = {
   state: string;
   section: string | null;
   log: string;
+  websockets?: string;
 };
 
 // How often the controls check whether a pipeline is running (milliseconds).
@@ -25,6 +26,7 @@ export function PipelineControls({ section, onSection }: {
   const [status, setStatus] = useState<PipelineStatus | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [statusError, setStatusError] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -33,9 +35,9 @@ export function PipelineControls({ section, onSection }: {
         const response = await fetch("/api/pipeline", { cache: "no-store" });
         if (!response.ok) throw new Error("Could not read pipeline status.");
         const data = await response.json() as PipelineStatus;
-        if (mounted) setStatus(data);
+        if (mounted) { setStatus(data); setStatusError(""); }
       } catch (reason) {
-        if (mounted) setError(reason instanceof Error ? reason.message : "Could not read pipeline status.");
+        if (mounted) setStatusError(reason instanceof Error ? reason.message : "Could not read pipeline status.");
       }
     };
     void refreshStatus();
@@ -85,9 +87,11 @@ export function PipelineControls({ section, onSection }: {
         </p>
       </div>
       <p className="mt-3 text-sm text-white/60">Selects the next discovery run and filters saved comparisons. Kafka must already be running.</p>
-      {error && <p className="mt-3 text-sm text-cost" role="alert">{error}</p>}
+      {(error || statusError) && <p className="mt-3 text-sm text-cost" role="alert">{error || statusError}</p>}
       <details className="mt-4 text-sm text-white/65">
         <summary className="cursor-pointer">Run details</summary>
+        <p className="mt-3 text-white/60">WebSocket status logs every 10 seconds in New York time, with data counts and the latest received book. Prices arrive when the exchange sends updates.</p>
+        <pre className="mt-2 overflow-auto whitespace-pre-wrap">{status?.websockets || "Waiting for WebSocket status."}</pre>
         <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap">{status?.log || "No run started yet."}</pre>
       </details>
     </section>

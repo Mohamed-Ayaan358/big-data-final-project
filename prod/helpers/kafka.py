@@ -173,7 +173,7 @@ def save_frame(frame, data_dir, stage):
 
 
 def archive_batch(records, output):
-    """Save immutable files of at most 1,000 rows before committing offsets."""
+    """Legacy history export helper. The live saver uses LatestRecords instead."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
@@ -209,25 +209,34 @@ def archive_batch(records, output):
 
 
 def main():
+    from filelock import FileLock
+    from helpers.latest_records import LatestRecords
+
     config = stage_settings("archive")
     if config.idle_seconds <= 0 or config.max_records <= 0:
         raise ValueError("idle-seconds and max-records must be positive")
-    consumer = create_consumer(config.broker, config.topic, config.group)
-    try:
-        while True:
-            with read_records(
-                config.broker,
-                config.topic,
-                config.group,
-                config.idle_seconds,
-                config.max_records,
-                consumer=consumer,
-            ) as records:
-                archive_batch(records, config.output)
-            if not config.watch:
-                break
-    finally:
-        consumer.close()
+    config.output.mkdir(parents=True, exist_ok=True)
+    # Two local savers must never overwrite the same current-data files.
+    with FileLock(str(config.output / ".writer.lock"), timeout=0):
+        latest = LatestRecords(config.data_dir)
+        # Current-state mode is authoritative, including an empty first run.
+        (config.output / "_SUCCESS").touch()
+        consumer = create_consumer(config.broker, config.topic, config.group)
+        try:
+            while True:
+                with read_records(
+                    config.broker,
+                    config.topic,
+                    config.group,
+                    config.idle_seconds,
+                    config.max_records,
+                    consumer=consumer,
+                ) as records:
+                    latest.update(records)
+                if not config.watch:
+                    break
+        finally:
+            consumer.close()
 
 
 if __name__ == "__main__":

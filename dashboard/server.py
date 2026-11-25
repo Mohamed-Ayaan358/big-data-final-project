@@ -28,7 +28,9 @@ REPO = Path(__file__).resolve().parents[1]
 # Reuse prod's processing code when this web server is run as a Python file.
 sys.path.insert(0, str(REPO / "prod"))
 from helpers.dashboard_data import archive_reader  # noqa: E402
+from helpers.live_quotes import STREAM_HEALTH_SECONDS  # noqa: E402
 from pipeline import PipelineJob  # noqa: E402
+from settings import BROKER, stage_settings  # noqa: E402
 
 WEB_DIST = REPO / "dashboard" / "web" / "dist"
 DEFAULT_DATA_DIR = REPO / "prod" / "data"
@@ -234,9 +236,29 @@ def read_parquet(paths, limit, age=None, dedupe=None):
             if "recent_snapshot" in table.column_names
             else [True] * table.num_rows
         )
+        streamed = (
+            table["uses_websocket_health"].to_pylist()
+            if "uses_websocket_health" in table.column_names
+            else [False] * table.num_rows
+        )
+        health_ages = (
+            table["max_health_age_seconds"].to_pylist()
+            if "max_health_age_seconds" in table.column_names
+            else [None] * table.num_rows
+        )
         fresh = [
-            r is not False and a is not None and age + a <= FRESH_SECONDS
-            for r, a in zip(recent, ages)
+            r is not False and a is not None and 0 <= age + a <= expiry
+            for r, a, expiry in zip(
+                recent,
+                [
+                    h if stream else fetched
+                    for stream, h, fetched in zip(streamed, health_ages, ages)
+                ],
+                [
+                    STREAM_HEALTH_SECONDS if stream else FRESH_SECONDS
+                    for stream in streamed
+                ],
+            )
         ]
         live = [
             c is True and f for c, f in zip(table["is_candidate"].to_pylist(), fresh)
@@ -331,6 +353,24 @@ def venue_fields(raw):
         and (fields["ts"] is None or is_number(fields["ts"]))
     ):
         return None
+    for key in (
+        "yes_ts",
+        "no_ts",
+        "yes_size",
+        "no_size",
+        "yes_checked_at",
+        "no_checked_at",
+    ):
+        if key in raw:
+            value = raw[key]
+            if value is not None and (not is_number(value) or value < 0):
+                return None
+            fields[key] = value
+    for key in ("yes_stream_connected", "no_stream_connected"):
+        if key in raw:
+            if raw[key] is not None and not isinstance(raw[key], bool):
+                return None
+            fields[key] = raw[key]
     return fields
 
 
@@ -355,7 +395,25 @@ def validate_live(value):
         or any(v is None for v in venues.values())
     ):
         return None
-    return {"candidate": candidate, "ts": ts, **venues}
+    result = {"candidate": candidate, "ts": ts, **venues}
+    if isinstance(data.get("match_id"), str):
+        result["match_id"] = data["match_id"][:200]
+        section = data.get("section")
+        result["section"] = section[:100] if isinstance(section, str) else "unknown"
+    match = data.get("match") if isinstance(data.get("match"), dict) else {}
+    for key in (
+        "kalshi_title",
+        "polymarket_title",
+        "kalshi_yes_label",
+        "kalshi_contract_id",
+        "polymarket_contract_id",
+    ):
+        value = data.get(key) or match.get(key)
+        if isinstance(value, str):
+            result[key] = value[:2000]
+    for key in ("kalshi_trade_url", "polymarket_trade_url"):
+        result[key] = safe_url(data.get(key) or match.get(key))
+    return result
 
 
 def pair_spread(a, b):
@@ -364,6 +422,8 @@ def pair_spread(a, b):
 
 def live_row(record, now):
     poly, kalshi = record["polymarket"], record["kalshi"]
+    if record.get("match_id"):
+        return matched_live_row(record, now)
     # Each pair: (spread, venue timestamps of the two legs behind it).
     pairs = {
         "yes_poly_no_kalshi": (
@@ -401,11 +461,89 @@ def live_row(record, now):
     }
 
 
+def matched_live_row(record, now):
+    """A quiet book remains current while its socket confirms uninterrupted health."""
+    poly, kalshi = record["polymarket"], record["kalshi"]
+    directions = {}
+    for name, yes, no in [
+        ("yes_poly_no_kalshi", poly, kalshi),
+        ("yes_kalshi_no_poly", kalshi, poly),
+    ]:
+        spread = pair_spread(yes["yes_buy"], no["no_buy"])
+        streamed = any(
+            v.get(key) is not None
+            for v, key in ((yes, "yes_stream_connected"), (no, "no_stream_connected"))
+        )
+        times = (
+            (yes.get("yes_checked_at"), no.get("no_checked_at"))
+            if streamed
+            else (yes.get("yes_ts"), no.get("no_ts"))
+        )
+        age = now - min(times) if all(t is not None for t in times) else None
+        if streamed:
+            fresh = (
+                yes.get("yes_stream_connected") is True
+                and no.get("no_stream_connected") is True
+                and age is not None
+                and 0 <= age <= STREAM_HEALTH_SECONDS
+            )
+        else:
+            fresh = (
+                age is not None
+                and 0 <= age <= LIVE_MAX_AGE_SECONDS
+                and abs(times[0] - times[1]) <= 30
+            )
+        sizes = (yes.get("yes_size"), no.get("no_size"))
+        sized = all(s is not None and s > 0 for s in sizes)
+        current = fresh and sized and spread is not None
+        directions[name] = (spread, age, current)
+    name = max(
+        directions,
+        key=lambda k: (
+            directions[k][2],
+            directions[k][0] if directions[k][0] is not None else -math.inf,
+        ),
+    )
+    spread, age, current = directions[name]
+    metadata = {
+        key: record.get(key)
+        for key in (
+            "kalshi_title",
+            "polymarket_title",
+            "kalshi_yes_label",
+            "kalshi_contract_id",
+            "polymarket_contract_id",
+            "kalshi_trade_url",
+            "polymarket_trade_url",
+        )
+    }
+    return {
+        "candidate": record["candidate"],
+        "match_id": record["match_id"],
+        **metadata,
+        "section": record.get("section", "unknown"),
+        "ts": record["ts"],
+        "polymarket": poly,
+        "kalshi": kalshi,
+        **{key: value[0] for key, value in directions.items()},
+        "poly_internal": pair_spread(poly["yes_buy"], poly["no_buy"]),
+        "best_spread": spread,
+        "best_direction": name,
+        "best_leg_age_seconds": age,
+        "stale": not current,
+        "is_candidate": spread is not None and spread > 0 and current,
+    }
+
+
 class LiveFeed:
     """Latest tracker state per candidate. ingest() takes untrusted bytes and never raises."""
 
-    def __init__(self, topic):
+    def __init__(self, topic, active_pairs_path=None):
         self.topic = topic
+        self.started_at = time.time()
+        self.active_pairs_path = (
+            Path(active_pairs_path) if active_pairs_path is not None else None
+        )
         self.lock = threading.Lock()
         self.latest, self.points = {}, {}
         self.last_message_at = None
@@ -418,6 +556,16 @@ class LiveFeed:
         record = validate_live(value)
         if record is None:
             return False
+        if self.active_pairs_path is not None:
+            if (
+                not record.get("match_id")
+                or record["ts"] is None
+                or record["ts"] < self.started_at - 5
+            ):
+                return False
+        # Full match IDs are stable across title/label changes and Kafka replays.
+        if record.get("match_id"):
+            record["candidate"] = record["match_id"]
         name, poly, kalshi = record["candidate"], record["polymarket"], record["kalshi"]
         point = {
             "ts": record["ts"],
@@ -443,6 +591,7 @@ class LiveFeed:
         return True
 
     def reset(self):
+        self.started_at = time.time()
         with self.lock:
             self.latest, self.points, self.last_message_at = {}, {}, None
 
@@ -461,12 +610,27 @@ class LiveFeed:
 
     def status(self, now=None):
         now = time.time() if now is None else now
+        active = None
+        if self.active_pairs_path is not None:
+            try:
+                active = set(json.loads(self.active_pairs_path.read_text()))
+            except (OSError, ValueError):
+                active = set()
         with self.lock:
+            if active is not None:
+                for name in list(self.latest):
+                    if self.latest[name].get("match_id") not in active:
+                        del self.latest[name]
+                        self.points.pop(name, None)
             rows = [live_row(record, now) for record in self.latest.values()]
             last, connected, reason = self.last_message_at, self.connected, self.reason
             ever_connected = self.ever_connected
         rows.sort(
-            key=lambda row: (row["best_spread"] is None, -(row["best_spread"] or 0))
+            key=lambda row: (
+                row["stale"],
+                row["best_spread"] is None,
+                -(row["best_spread"] or 0),
+            )
         )
         if reason is not None:
             state = "unavailable"
@@ -525,6 +689,8 @@ def run_consumer(feed, broker, topic):
                     "group.id": "dashboard-" + uuid.uuid4().hex,
                     "auto.offset.reset": "earliest",
                     "enable.auto.commit": False,
+                    # The pipeline creates this topic with the configured partitions.
+                    "allow.auto.create.topics": False,
                 }
             )
             consumer.subscribe([topic])
@@ -677,7 +843,13 @@ class Handler(BaseHTTPRequestHandler):
             section = body.get("section", "sports")
             if section not in ("sports", "politics", "all"):
                 raise BadRequest("choose sports, politics or all")
-            job.start(section)
+            resume = body.get("resume", False)
+            if not isinstance(resume, bool):
+                raise BadRequest("resume must be true or false")
+            if resume:
+                job.start(section, resume=True)
+            else:
+                job.start(section)
         else:
             job.stop()
         return json_reply(200, job.status())
@@ -802,12 +974,14 @@ def main(argv=None):
     parser.add_argument("--port", type=int, default=8050)
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     parser.add_argument(
-        "--kafka-broker", default=None, help="Kafka bootstrap servers for the live feed"
+        "--kafka-broker",
+        default=BROKER,
+        help="Kafka bootstrap servers for the live feed",
     )
     parser.add_argument(
         "--live-topic",
-        default=None,
-        help="Topic written by Backups/streaming/websockets/market_tracker.py",
+        default=stage_settings("tracker").output_topic,
+        help="Topic written by prod/market_tracker.py",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(
@@ -820,7 +994,12 @@ def main(argv=None):
         )
     live = None
     if args.kafka_broker and args.live_topic:
-        live = LiveFeed(args.live_topic)
+        active_pairs = (
+            args.data_dir / "tracked_pairs.json"
+            if args.live_topic == stage_settings("tracker").output_topic
+            else None
+        )
+        live = LiveFeed(args.live_topic, active_pairs_path=active_pairs)
         threading.Thread(
             target=run_consumer,
             args=(live, args.kafka_broker, args.live_topic),

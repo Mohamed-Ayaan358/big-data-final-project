@@ -1,6 +1,7 @@
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { Bar, Ticker } from "./Bar";
-import { type LiveRow, agoSeconds, bestPairing, cents, pairings, signed, toCents, useNow } from "../lib";
+import { TradeLinks } from "./TradeLinks";
+import { type LiveRow, agoSeconds, bestPairing, liveTitle, cents, pairings, signed, toCents, useNow } from "../lib";
 
 const COLS = "md:grid md:grid-cols-[minmax(150px,230px)_minmax(0,1fr)_minmax(110px,150px)] md:items-center md:gap-x-8";
 
@@ -42,9 +43,10 @@ function legLine(row: LiveRow) {
 
 function Detail({ row, now }: { row: LiveRow; now: number }) {
   const list = pairings(row);
-  const venueAge = (ts: number | null) => (ts == null ? "no feed" : `${agoSeconds(Math.max(0, now / 1000 - ts))} old`);
+  const venueAge = (ts: number | null) => (ts == null ? "no feed" : `${agoSeconds(Math.max(0, now / 1000 - ts))} since book update`);
   return (
     <div className="pb-8 pt-2 md:pl-[262px] md:pr-[182px]">
+      <p className="mb-4 break-all text-xs text-white/50">Kalshi ID: {row.kalshi_contract_id ?? "—"}<br />Polymarket YES ID: {row.polymarket_contract_id ?? "—"}</p>
       <div className="grid gap-5">
         {list.map((p) => (
           <div key={p.key}>
@@ -60,10 +62,10 @@ function Detail({ row, now }: { row: LiveRow; now: number }) {
       </div>
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
         {[
-          ["Polymarket YES", cents(row.polymarket.yes_buy), venueAge(row.polymarket.ts)],
-          ["Polymarket NO", cents(row.polymarket.no_buy), venueAge(row.polymarket.ts)],
-          ["Kalshi YES", cents(row.kalshi.yes_buy), venueAge(row.kalshi.ts)],
-          ["Kalshi NO", cents(row.kalshi.no_buy), venueAge(row.kalshi.ts)],
+          ["Polymarket YES", cents(row.polymarket.yes_buy), venueAge(row.polymarket.yes_ts ?? row.polymarket.ts)],
+          ["Polymarket NO", cents(row.polymarket.no_buy), venueAge(row.polymarket.no_ts ?? row.polymarket.ts)],
+          ["Kalshi YES", cents(row.kalshi.yes_buy), venueAge(row.kalshi.yes_ts ?? row.kalshi.ts)],
+          ["Kalshi NO", cents(row.kalshi.no_buy), venueAge(row.kalshi.no_ts ?? row.kalshi.ts)],
         ].map(([k, v, age]) => (
           <div key={k}>
             <dt className="label">{k} ask</dt>
@@ -103,10 +105,12 @@ export function Pairs({ rows, limit, selected = null, onSelect, barHeight = 28 }
             <div className={`py-5 ${COLS}`}>
               <div className="flex items-baseline justify-between gap-4 md:block">
                 <div className="min-w-0">
-                  <div className="truncate text-lg font-medium leading-6">{row.candidate}</div>
+                  <div className="break-words text-lg font-medium leading-6">{liveTitle(row)}</div>
+                  {row.polymarket_title && row.polymarket_title !== row.kalshi_title && <div className="mt-1 text-sm text-white/65">Polymarket: {row.polymarket_title}</div>}
+                  <div className="mt-1 text-xs text-white/50">{row.kalshi_yes_label ? `Outcome: ${row.kalshi_yes_label} · ` : ""}{row.match_id ? `Pair ID: ${row.match_id.slice(0, 8)}` : ""}</div>
                   <div className="mt-1 hidden text-[13px] text-white/65 md:block">
-                    {row.stale ? "Stale" : "Fresh"}
-                    {age != null && age >= 0 ? `, oldest leg ${agoSeconds(age)}` : ""}
+                    {row.stale ? "Connection or book unavailable" : "Live book tracked"}
+                    {age != null && age >= 0 ? `, checked ${agoSeconds(age)} ago` : ""}
                   </div>
                 </div>
                 <div className={`font-heading text-[38px] italic leading-none md:hidden ${spreadTone(row.best_spread, row.stale)}`}>
@@ -121,7 +125,7 @@ export function Pairs({ rows, limit, selected = null, onSelect, barHeight = 28 }
                   height={barHeight}
                   delay={reduced ? 0 : Math.min(i, 8) * 0.06}
                   line
-                  label={`${row.candidate}: ${legLine(row)}, ${state}`}
+                  label={`${liveTitle(row)}: ${legLine(row)}, ${state}`}
                 />
                 <div className="mt-2.5 text-[13px] leading-5 text-white/65">
                   {legLine(row)}
@@ -158,6 +162,7 @@ export function Pairs({ rows, limit, selected = null, onSelect, barHeight = 28 }
               ) : (
                 inner
               )}
+              <div className="-mt-2 pb-4"><TradeLinks row={row} /></div>
               <AnimatePresence initial={false}>
                 {open && (
                   <motion.div

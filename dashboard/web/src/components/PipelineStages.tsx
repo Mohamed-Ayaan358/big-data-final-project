@@ -40,21 +40,21 @@ const STAGES: Stage[] = [
     name: "Quotes",
     hint: "Run prod/quotes.py",
     unit: "rows",
-    description: "Fetches contract prices and available sizes. Each row is the latest saved quote for one contract on one exchange. Some requests may fail or become stale.",
+    description: "Fetches prices once at startup, then receives WebSocket prices and available sizes. Each row is the latest saved quote for one contract on one exchange. Some requests may fail or become stale.",
   },
   {
     key: "comparisons",
     name: "Opportunities",
-    hint: "Run prod/quotes.py and prod/kafka.py",
+    hint: "Run prod/live_quotes.py and prod/kafka.py",
     unit: "directions",
     description: "Checks YES on one exchange plus NO on the other, in both directions. Candidates pass price, size and freshness checks; settlement rules and actual fees still need validation.",
   },
   {
     key: "live",
     name: "Live feed",
-    hint: "Start with --kafka-broker and --live-topic",
+    hint: "Start live updates",
     unit: "candidates",
-    description: "Optional WebSocket price feed. The count shows pairs tracked by that feed. When disabled, its indicator is grey; REST price fetching can still run.",
+    description: "WebSocket prices from market_tracker.py through Kafka. The count shows displayed contract pairs. Missing outcomes stay blank until their own update arrives; Spark saves comparisons to Parquet.",
   },
 ];
 

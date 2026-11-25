@@ -112,7 +112,7 @@ function Spread() {
   const demo = [
     { name: "Open pair", detail: "5¢ left", yes: 41, no: 54, stale: false },
     { name: "Closed pair", detail: "3¢ over", yes: 52, no: 51, stale: false },
-    { name: "Stale pair", detail: "5¢ left, last priced 4 min ago", yes: 41, no: 54, stale: true },
+    { name: "Stale pair", detail: "5¢ left, feed disconnected", yes: 41, no: 54, stale: true },
   ];
   return (
     <section id="spread" className="flex min-h-[100svh] items-start pt-[120px] pb-24 max-md:pt-[96px] max-md:pb-16">
@@ -129,7 +129,7 @@ function Spread() {
                 ["seg-no", "NO ask", "what the NO side costs"],
                 ["seg-gap", "Spread", "cents left under the $1 line"],
                 ["seg-cost", "Cost", "cents paid past the line"],
-                ["hatch border border-white/30", "Stale", "a leg older than 120 s, not trusted"],
+                ["hatch border border-white/30", "Stale", "missing book or disconnected feed"],
               ].map(([cls, k, v]) => (
                 <li key={k} className="rule-b flex gap-4 py-4">
                   <Swatch cls={cls} />
@@ -165,8 +165,8 @@ function Spread() {
 const STAGES = [
   { n: 1, name: "Events", file: "prod/events.py", text: "Embeds every Kalshi and Polymarket event title and scores each pair by similarity. The top 10 move on.", unit: "event pairs", get: (b: Board) => b.summary?.sources.events },
   { n: 2, name: "Contracts", file: "prod/markets.py", text: "Pairs each Kalshi contract with its closest Polymarket contract. Keeps those above 0.8 with the same YES label.", unit: "contracts", get: (b: Board) => b.summary?.sources.matches },
-  { n: 3, name: "Quotes", file: "prod/quotes.py", text: "Fetches both books. The NO ask is $1 minus the other side's YES bid. Snapshots older than 120 s are not trusted.", unit: "quotes", get: (b: Board) => b.summary?.sources.quotes },
-  { n: 4, name: "Live", file: "Backups/streaming/websockets", text: "A WebSocket tracker pushes price changes through Kafka. The board recomputes all three pairings on each one.", unit: "candidates", get: (b: Board) => b.summary?.live },
+  { n: 3, name: "Quotes", file: "prod/quotes.py", text: "Fetches startup books once. WebSockets provide subsequent prices and sizes. Unchanged books stay valid while WebSockets remain healthy.", unit: "quotes", get: (b: Board) => b.summary?.sources.quotes },
+  { n: 4, name: "Live", file: "prod/market_tracker.py", text: "A WebSocket tracker pushes price changes through Kafka. The board recomputes all three pairings on each one.", unit: "candidates", get: (b: Board) => b.summary?.live },
 ];
 
 function Pipeline({ board }: { board: Board }) {

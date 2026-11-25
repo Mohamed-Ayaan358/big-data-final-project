@@ -571,6 +571,80 @@ class LiveFeedTest(unittest.TestCase):
         self.assertTrue(row["is_candidate"])
         self.assertNotIn("source", row)  # Only whitelisted fields are kept.
 
+    def test_integrated_tracker_uses_independent_outcome_times(self):
+        now = 1767000100.0
+        message = json.loads(tracker_message("Unit", poly_yes=0.4, poly_no=0.5,
+                                            kalshi_yes=0.2, kalshi_no=0.4, ts=now))
+        message.update(match_id="unit-pair", section="sports")
+        message["polymarket"].update(yes_ts=now, no_ts=now - 180, yes_size=10, no_size=10)
+        message["kalshi"].update(yes_ts=now, no_ts=now - 180, yes_size=10, no_size=10)
+        self.assertTrue(self.feed.ingest(json.dumps(message).encode()))
+        row = self.feed.status(now=now)["rows"][0]
+        self.assertTrue(row["stale"])
+        self.assertFalse(row["is_candidate"])
+        self.assertEqual(row["section"], "sports")
+
+    def test_quiet_stream_remains_current_and_full_titles_survive(self):
+        now = 1767000100.0
+        message = json.loads(tracker_message("Unit [id]", poly_yes=0.4, poly_no=0.5,
+                                            kalshi_yes=0.2, kalshi_no=0.4, ts=now))
+        message.update(match_id="unit-pair", section="sports",
+            match={"kalshi_title": "Full contract question from Kalshi?",
+                   "polymarket_title": "Full contract question from Polymarket?"})
+        for venue in ("kalshi", "polymarket"):
+            message[venue].update(yes_ts=now-3600, no_ts=now-3600, yes_size=10, no_size=10,
+                yes_stream_connected=True, no_stream_connected=True, yes_checked_at=now, no_checked_at=now)
+        self.feed.ingest(json.dumps(message).encode())
+        row = self.feed.status(now=now)["rows"][0]
+        self.assertEqual(row["kalshi_title"], "Full contract question from Kalshi?")
+        self.assertFalse(row["stale"])
+        self.assertTrue(row["is_candidate"])
+        self.assertTrue(self.feed.status(now=now+60)["rows"][0]["stale"])
+
+    def test_pipeline_feed_ignores_legacy_and_removed_pairs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "tracked_pairs.json"
+            path.write_text('{"unit-pair": {}}')
+            feed = server.LiveFeed("market-ticks", active_pairs_path=path)
+            self.assertFalse(feed.ingest(tracker_message("Old unkeyed name", poly_yes=0.4)))
+            replay = json.loads(tracker_message("Old keyed record", poly_yes=0.4, ts=time.time()-1000))
+            replay["match_id"] = "unit-pair"
+            self.assertFalse(feed.ingest(json.dumps(replay).encode()))
+            for label in ("Old outcome label", "New outcome label"):
+                message = json.loads(tracker_message(label, poly_yes=0.4, ts=time.time()))
+                message["match_id"] = "unit-pair"
+                feed.ingest(json.dumps(message).encode())
+            self.assertEqual(len(feed.status()["rows"]), 1)
+            self.assertEqual(feed.status()["rows"][0]["candidate"], "unit-pair")
+            path.write_text('{}')
+            self.assertEqual(feed.status()["rows"], [])
+
+    def test_live_trade_links_survive_and_unsafe_urls_are_removed(self):
+        message = json.loads(tracker_message("Unit"))
+        message.update(match_id="unit-pair", match={
+            "kalshi_trade_url": "https://kalshi.com/markets/unit-market",
+            "polymarket_trade_url": "https://polymarket.com/event/unit-market"})
+        self.feed.ingest(json.dumps(message).encode())
+        row = self.feed.status()["rows"][0]
+        self.assertEqual(row["kalshi_trade_url"], message["match"]["kalshi_trade_url"])
+        self.assertEqual(row["polymarket_trade_url"], message["match"]["polymarket_trade_url"])
+        message["match"]["kalshi_trade_url"] = "javascript:alert(1)"
+        message["match"]["polymarket_trade_url"] = "https://unrelated.example/market"
+        self.feed.ingest(json.dumps(message).encode())
+        row = self.feed.status()["rows"][0]
+        self.assertIsNone(row["kalshi_trade_url"])
+        self.assertIsNone(row["polymarket_trade_url"])
+
+    def test_integrated_tracker_requires_size(self):
+        now = 1767000100.0
+        message = json.loads(tracker_message("Unit", poly_yes=0.4, poly_no=0.5,
+                                            kalshi_yes=0.2, kalshi_no=0.4, ts=now))
+        message.update(match_id="unit-pair", section="sports")
+        for venue in ("kalshi", "polymarket"):
+            message[venue].update(yes_ts=now, no_ts=now, yes_size=None, no_size=None)
+        self.feed.ingest(json.dumps(message).encode())
+        self.assertFalse(self.feed.status(now=now)["rows"][0]["is_candidate"])
+
     def test_fresh_positive_spread_is_candidate(self):
         now = 1767000100.0
         self.feed.ingest(tracker_message("Vance", poly_yes=0.40, poly_no=0.70, kalshi_yes=0.45, kalshi_no=0.55,

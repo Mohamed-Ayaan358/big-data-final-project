@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { comparisonPriority, sortComparisons } from "./quoteSorting";
 
 // Shapes follow dashboard/server.py. Every field can be null: the pipeline writes partial rows.
-export type Venue = { yes_buy: number | null; no_buy: number | null; ts: number | null };
+export type Venue = { yes_buy: number | null; no_buy: number | null; ts: number | null;
+  yes_ts?: number | null; no_ts?: number | null;
+  yes_stream_connected?: boolean | null; no_stream_connected?: boolean | null;
+  yes_checked_at?: number | null; no_checked_at?: number | null;
+};
 export type LiveRow = {
-  candidate: string; ts: number | null; polymarket: Venue; kalshi: Venue;
+  candidate: string; match_id?: string; section?: string;
+  kalshi_title?: string | null; polymarket_title?: string | null; kalshi_yes_label?: string | null;
+  kalshi_contract_id?: string | null; polymarket_contract_id?: string | null;
+  kalshi_trade_url?: string | null; polymarket_trade_url?: string | null;
+  best_direction?: string; ts: number | null; polymarket: Venue; kalshi: Venue;
   yes_poly_no_kalshi: number | null; yes_kalshi_no_poly: number | null; poly_internal: number | null;
   best_spread: number | null; best_leg_age_seconds: number | null; stale: boolean; is_candidate: boolean;
 };
@@ -14,17 +23,19 @@ export type Comparison = {
   buy_yes_ask: number | null; buy_no_ask: number | null; total_cost: number | null;
   gross_spread: number | null; spread_after_buffer: number | null; top_size: number | null;
   gross_profit_at_top_size: number | null; recent_snapshot: boolean | null; is_candidate: boolean;
+  uses_websocket_health?: boolean; max_health_age_seconds?: number | null;
   max_fetch_age_seconds?: number | null; fetch_gap_seconds?: number | null; quote_error: string | null;
   section?: string | null; kalshi_trade_url?: string | null; polymarket_trade_url?: string | null;
   fresh?: boolean; live_candidate?: boolean;  // Computed by the server: fresh data, and candidate on fresh data.
 };
 /** Prefer the spread after the cost buffer; older files only have the gross one. */
 export const spreadOf = (r: Comparison) => r.spread_after_buffer ?? r.gross_spread;
-/** Server-computed: snapshot age plus fetch age within 120 s. */
+/** Server-computed: stream health for WebSockets, snapshot age for REST. */
 export const isStale = (r: Comparison) => r.fresh !== true;
 export type Quote = {
   exchange: string; contract_id: string; bid: number | null; ask: number | null;
   bid_size: number | null; ask_size: number | null; fetched_at: string | null; error: string | null;
+  stream_connected?: boolean | null; stream_checked_at?: string | null;
 };
 export type EventRow = {
   kalshi_title: string | null; kalshi_event_id: string | null; polymarket_title: string | null;
@@ -143,7 +154,10 @@ export function pairings(row: LiveRow): Pairing[] {
     { key: "poly_internal", short: "Polymarket YES + NO", yes: p.yes_buy, no: p.no_buy, spread: gap(p.yes_buy, p.no_buy) },
   ];
 }
+export const liveTitle = (row: LiveRow) => row.kalshi_title || row.polymarket_title || row.candidate;
+
 export function bestPairing(row: LiveRow): Pairing | null {
+  if (row.best_direction) return pairings(row).find(p => p.key === row.best_direction) ?? null;
   const known = pairings(row).filter((p) => p.spread != null);
   return known.length ? known.reduce((a, b) => (b.spread! > a.spread! ? b : a)) : null;
 }
@@ -189,6 +203,7 @@ export function usePath() {
 export type Lead = {
   value: number | null; name: string; pairLine: string; candidate: boolean; yes: number | null; no: number | null; stale: boolean;
   source: "live" | "quotes"; age: number | null; spreadKey: string;
+  kalshi_trade_url?: string | null; polymarket_trade_url?: string | null;
 };
 export function leadOf(board: Pick<Board, "live" | "comparisons">): Lead | null {
   const fromLive = liveLead(board.live);
@@ -205,19 +220,19 @@ function liveLead(liveBoard: Board["live"]): Lead | null {
   if (!live) return null;
   const { row, pair } = live;
   return {
-    value: row.best_spread, name: row.candidate, candidate: row.is_candidate, stale: live.stale, source: "live", age: row.best_leg_age_seconds,
+    kalshi_trade_url: row.kalshi_trade_url, polymarket_trade_url: row.polymarket_trade_url,
+    value: row.best_spread, name: liveTitle(row), candidate: row.is_candidate, stale: live.stale, source: "live", age: row.best_leg_age_seconds,
     yes: toCents(pair.yes), no: toCents(pair.no), spreadKey: pair.key,
     pairLine: `${pair.short}: ${cents(pair.yes)} + ${cents(pair.no)} = ${cents(pair.yes! + pair.no!)}`,
   };
 }
 
 function quotesLead(comparisons: Comparison[]): Lead | null {
-  const rows = comparisons.filter((r) => spreadOf(r) != null && r.buy_yes_ask != null && r.buy_no_ask != null);
+  const rows = sortComparisons(comparisons).filter((row) => comparisonPriority(row) < 2);
   if (!rows.length) return null;
-  const best = (pool: Comparison[]) => pool.reduce((a, b) => (spreadOf(b)! > spreadOf(a)! ? b : a));
-  const real = rows.filter((r) => r.live_candidate === true);
-  const snap = best(real.length ? real : rows);
+  const snap = rows[0];
   return {
+    kalshi_trade_url: snap.kalshi_trade_url, polymarket_trade_url: snap.polymarket_trade_url,
     value: spreadOf(snap), candidate: snap.live_candidate === true, name: snap.kalshi_title ?? snap.polymarket_title ?? "Matched contract",
     stale: isStale(snap), source: "quotes", age: snap.max_fetch_age_seconds ?? null,
     yes: toCents(snap.buy_yes_ask), no: toCents(snap.buy_no_ask), spreadKey: "snapshot",

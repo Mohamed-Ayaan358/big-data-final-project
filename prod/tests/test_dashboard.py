@@ -80,6 +80,15 @@ class ArchiveTests(unittest.TestCase):
         self.assertFalse(result["rows"][0]["fresh"])
         self.assertEqual(result["candidates"], 0)
 
+    def test_quiet_stream_uses_health_age_instead_of_price_age(self):
+        self.save(comparison(1000, max_fetch_age_seconds=3600,
+            uses_websocket_health=True, max_health_age_seconds=1))
+        current = self.reader.snapshot("comparison", 100, 1010)
+        self.assertTrue(current["rows"][0]["fresh"])
+        self.assertTrue(current["rows"][0]["live_candidate"])
+        failed = self.reader.snapshot("comparison", 100, 1050)
+        self.assertFalse(failed["rows"][0]["fresh"])
+
     def test_unchanged_archive_is_not_read_again(self):
         self.save(comparison())
         from helpers import dashboard_data

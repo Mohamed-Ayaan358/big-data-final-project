@@ -6,3 +6,4 @@ pandas>=2,<3
 requests>=2.31
 websockets>=14
 cryptography>=42
+filelock>=3,<5

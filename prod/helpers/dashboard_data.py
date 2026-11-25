@@ -10,18 +10,27 @@ from pathlib import Path
 import pyarrow.parquet as pq
 
 from helpers.matching import compatible_outcomes
+from helpers.live_quotes import STREAM_HEALTH_SECONDS
 
 
 class ArchiveReader:
     """Load new files once; keep the newest quote and comparison for each key."""
 
     def __init__(self, data_dir):
-        self.directory = Path(data_dir) / "history"
+        self.data_dir = Path(data_dir)
+        self.directory = self.data_dir / "history"
+        self.current_mode = False
         self.signatures = {}
         self.latest = {"quote": {}, "comparison": {}}
         self.lock = threading.Lock()
 
     def refresh(self):
+        current_mode = (self.data_dir / "latest" / "_SUCCESS").is_file()
+        directory = self.data_dir / ("latest" if current_mode else "history")
+        if directory != self.directory:
+            self.signatures.clear()
+            self.latest = {"quote": {}, "comparison": {}}
+        self.directory, self.current_mode = directory, current_mode
         files = {
             path: (path.stat().st_mtime_ns, path.stat().st_size)
             for path in self.directory.glob("*.parquet")
@@ -63,6 +72,16 @@ class ArchiveReader:
         with self.lock:
             self.refresh()
             entries = list(self.latest[kind].values())
+        if not entries and self.current_mode:
+            return {
+                "available": True,
+                "modified_at": None,
+                "total": 0,
+                "rows": [],
+                "candidates": 0,
+                "error": False,
+                "source": "kafka-latest",
+            }
         if not entries:
             # Older installs can still use their Spark snapshot directories.
             return None
@@ -71,7 +90,13 @@ class ArchiveReader:
             row = dict(saved)
             row["received_at"] = datetime.fromtimestamp(stamp, timezone.utc).isoformat()
             if kind == "comparison":
-                fetch_age = row.get("max_fetch_age_seconds")
+                streamed = row.get("uses_websocket_health") is True
+                fetch_age = (
+                    row.get("max_health_age_seconds")
+                    if streamed
+                    else row.get("max_fetch_age_seconds")
+                )
+                expiry = STREAM_HEALTH_SECONDS if streamed else 120
                 valid_age = (
                     isinstance(fetch_age, (int, float))
                     and not isinstance(fetch_age, bool)
@@ -82,7 +107,7 @@ class ArchiveReader:
                 row["fresh"] = bool(
                     valid_age
                     and -5 <= age
-                    and max(0, age) + fetch_age <= 120
+                    and max(0, age) + fetch_age <= expiry
                     and row.get("recent_snapshot") is not False
                 )
                 row["live_candidate"] = row.get("is_candidate") is True and row["fresh"]
@@ -105,7 +130,7 @@ class ArchiveReader:
             "rows": rows[:limit],
             "candidates": sum(row.get("live_candidate", False) for row in rows),
             "error": False,
-            "source": "kafka-parquet",
+            "source": "kafka-latest" if self.current_mode else "kafka-parquet",
         }
 
 
