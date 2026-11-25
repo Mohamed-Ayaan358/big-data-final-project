@@ -1,4 +1,4 @@
-"""Run the existing stages in order. Used by the dashboard Start button."""
+"""Seed saved contract pairs once, then keep their WebSocket prices running."""
 
 import os
 import signal
@@ -10,9 +10,26 @@ from pathlib import Path
 
 from helpers.kafka import ensure_topics
 from helpers.live_quotes import load_pairs
+from helpers.section_catalog import resolve_section
 from settings import BROKER, DATA_DIR, KAFKA_PARTITIONS, stage_settings
 
 PROD = Path(__file__).resolve().parent
+
+
+def worker_environment(section):
+    """Use the same Python, Java and certificate setup for startup and refreshes."""
+    env = os.environ.copy()
+    env.pop("SPARK_HOME", None)
+    env["PYTHONUNBUFFERED"] = "1"
+    env["BD_SECTION"] = section
+    if sys.platform == "darwin":
+        env["JAVA_HOME"] = subprocess.check_output(
+            ["/usr/libexec/java_home", "-v", "21"], text=True
+        ).strip()
+    if Path("/etc/ssl/cert.pem").exists():
+        env.setdefault("SSL_CERT_FILE", "/etc/ssl/cert.pem")
+        env.setdefault("REQUESTS_CA_BUNDLE", "/etc/ssl/cert.pem")
+    return env
 
 
 class PipelineJob:
@@ -30,11 +47,15 @@ class PipelineJob:
         return self.process is not None and self.process.poll() is None
 
     def start(self, section, resume=False):
-        if section not in ("sports", "politics", "all"):
-            raise ValueError("Unknown section")
+        selected = resolve_section(section, DATA_DIR)
+        section = selected["key"] if selected else "all"
         with self.lock:
             if self.running:
                 return
+            if not load_pairs(DATA_DIR, section):
+                raise ValueError(
+                    "Find contracts for this section before starting live updates"
+                )
             self.stopped = False
             self.section = section
             DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -42,8 +63,6 @@ class PipelineJob:
             environment = os.environ.copy()
             environment.pop("BD_RESUME_LIVE", None)
             if resume:
-                if not load_pairs(DATA_DIR, section):
-                    raise ValueError("No saved pairs to resume; start discovery first")
                 environment["BD_RESUME_LIVE"] = "1"
             with self.log_path.open("w") as log:
                 log.write(f"Starting {section} pipeline...\n")
@@ -98,9 +117,7 @@ class PipelineJob:
             text = path.read_text()
             age = time.time() - path.stat().st_mtime
         except FileNotFoundError:
-            return (
-                "[WEB SOCKET CALL] Waiting for discovery and initial prices to finish."
-            )
+            return "[WEB SOCKET CALL] Waiting for initial prices and WebSocket connections."
         if age > 30:
             return f"[WEB SOCKET CALL] Status is {age:.0f}s old; check the worker log.\n{text}"
         return text
@@ -114,27 +131,55 @@ class PipelineJob:
             return log.read().decode("utf-8", errors="replace")
 
 
+class DiscoveryJob(PipelineJob):
+    """A bounded metadata job, separate from the long-running price workers."""
+
+    def __init__(self):
+        super().__init__()
+        self.log_path = DATA_DIR / "discovery.log"
+
+    def start(self, action, section):
+        if action not in ("sections", "markets"):
+            raise ValueError("Choose sections or markets")
+        resolve_section(section, DATA_DIR)
+        with self.lock:
+            if self.running:
+                return
+            self.section = section
+            self.stopped = False
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            with self.log_path.open("w") as log:
+                environment = os.environ.copy()
+                environment["PYTHONUNBUFFERED"] = "1"
+                self.process = subprocess.Popen(
+                    [sys.executable, str(PROD / "discover.py"), action, section],
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    start_new_session=True,
+                    env=environment,
+                )
+
+    def status(self):
+        result = super().status()
+        if result["state"] == "idle" and self.process is not None:
+            result["state"] = "finished"
+        result.pop("websockets", None)
+        return result
+
+
 def main():
 
     section = sys.argv[1] if len(sys.argv) == 2 else "sports"
-    if section not in ("sports", "politics", "all"):
-        raise ValueError("Choose sports, politics or all")
+    selected = resolve_section(section, DATA_DIR)
+    section = selected["key"] if selected else "all"
+    if not load_pairs(DATA_DIR, section):
+        raise ValueError("Find contracts for this section before starting live updates")
     topics = [
         stage_settings(stage).output_topic
         for stage in ("events", "markets", "quotes", "tracker")
     ]
     ensure_topics(BROKER, topics, KAFKA_PARTITIONS)
-    env = os.environ.copy()
-    env.pop("SPARK_HOME", None)  # Use the JARs installed with this Python's PySpark.
-    env["PYTHONUNBUFFERED"] = "1"
-    env["BD_SECTION"] = section
-    if sys.platform == "darwin":
-        env["JAVA_HOME"] = subprocess.check_output(
-            ["/usr/libexec/java_home", "-v", "21"], text=True
-        ).strip()
-    if Path("/etc/ssl/cert.pem").exists():
-        env.setdefault("SSL_CERT_FILE", "/etc/ssl/cert.pem")
-        env.setdefault("REQUESTS_CA_BUNDLE", "/etc/ssl/cert.pem")
+    env = worker_environment(section)
     children = []
 
     def launch(filename, *arguments):
@@ -151,12 +196,9 @@ def main():
     signal.signal(signal.SIGTERM, interrupted)
     try:
         archiver = launch("kafka.py")
-        # A normal Start discovers and seeds once. Reconnecting existing workers
-        # can reuse their saved IDs instead of repeating the API discovery.
-        stages = [("events.py", [section]), ("markets.py", []), ("quotes.py", [])]
+        # Discovery is a separate action. Starting prices only reads its saved IDs.
+        stages = [("quotes.py", [])]
         if os.environ.get("BD_RESUME_LIVE") == "1":
-            if not load_pairs(DATA_DIR, section):
-                raise ValueError("No saved pairs to resume")
             print(
                 "Resuming saved contract IDs; no discovery or REST price fetch.",
                 flush=True,
@@ -170,6 +212,10 @@ def main():
                 time.sleep(0.5)
             if child.returncode:
                 raise RuntimeError(f"{filename} failed; check the log")
+        # Discovery can add a different section while these workers stay alive.
+        # The selected section limits initial REST seeding and the UI view;
+        # live workers follow all saved IDs and new matched-markets messages.
+        env["BD_SECTION"] = "all"
         tracker = launch("market_tracker.py")
         comparisons = launch("live_quotes.py")
         while True:

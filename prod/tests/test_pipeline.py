@@ -143,6 +143,7 @@ class RuntimeTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as directory,
             patch("pipeline.DATA_DIR", Path(directory)),
+            patch("pipeline.load_pairs", return_value={"unit-pair": {}}),
         ):
             job = PipelineJob()
             process = Mock()

@@ -421,6 +421,21 @@ class WebSocketTracker:
 
     async def run(self):
         ensure_topics(self.config.broker, [self.config.output_topic], KAFKA_PARTITIONS)
+        # Offline discovery can supply IDs even after Kafka retention expires.
+        # Resolve their page links once before subscribing; this fetches metadata,
+        # not prices. Normal startup has already seeded prices in quotes.py.
+        from helpers.market_links import prepare_trade_links
+        from quotes import get_json
+
+        prepared = await asyncio.to_thread(
+            prepare_trade_links,
+            list(self.pairs.values()),
+            self.config.data_dir,
+            get_json,
+        )
+        for pair in prepared:
+            self.add_pair(pair)
+        save_json(self.config.data_dir / "tracked_pairs.json", self.pairs)
         tasks = [
             asyncio.create_task(self.report_status()),
             asyncio.create_task(self.watch_matches()),

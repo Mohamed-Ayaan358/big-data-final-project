@@ -12,6 +12,8 @@ from urllib.request import Request, urlopen
 
 from helpers.kafka import json_dataframe, publish_frame, read_records, save_frame
 from helpers.matching import compatible_outcomes
+from helpers.live_quotes import load_pairs
+from helpers.pair_store import save_matched_pairs
 from helpers.sections import pair_section, section_index
 from pyspark.sql import SparkSession, Window
 from pyspark.sql import functions as F
@@ -299,10 +301,17 @@ def match_event(spark, event, model, config, aliases):
     if config.require_same_label:
         selected = selected.filter(F.col("label_agreement"))
     rows = [row for row in selected.collect() if compatible_outcomes(row.asDict())]
+    catalog_rows = [row.asDict(recursive=True) for row in rows]
+    if config.new_only:
+        tracked = load_pairs(config.data_dir)
+        before = len(rows)
+        rows = [row for row in rows if row["match_id"] not in tracked]
+        print(
+            f"[DISCOVERY] {len(rows)} new pairs; {before - len(rows)} already tracked"
+        )
     selected = spark.createDataFrame(rows, selected.schema)
-    selected = selected.withColumn(
-        "section", F.lit(pair_section(event, section_index(config.data_dir)))
-    )
+    section = pair_section(event, section_index(config.data_dir))
+    selected = selected.withColumn("section", F.lit(section))
     selected = selected.cache()
     selected.select(
         "kalshi_yes_label",
@@ -311,13 +320,20 @@ def match_event(spark, event, model, config, aliases):
         "label_agreement",
     ).show(100, truncate=False)
     save_frame(selected, config.data_dir, "markets/published")
-    publish_frame(
+    published = publish_frame(
         config.broker,
         config.output_topic,
         selected,
         ["kalshi_contract_id", "polymarket_contract_id"],
     )
+    # Kafka and this durable catalog work even when all price workers are stopped.
+    # Persist after Kafka acknowledges: a failed publish can safely be retried.
+    save_matched_pairs(
+        config.data_dir,
+        [{**row, "section": section} for row in catalog_rows],
+    )
     selected.unpersist()
+    return published
 
 
 def main():
@@ -364,7 +380,7 @@ def main():
             config.max_records,
         ) as events:
             if not events:
-                print("No new event pairs")
+                print("[DISCOVERY] No new event pairs; 0 contract pairs published")
                 return
             frame = json_dataframe(spark, events)
             save_frame(frame, config.data_dir, "markets/event-input")
@@ -372,8 +388,13 @@ def main():
             unique_events = {
                 (e["kalshi_event_id"], e["polymarket_event_id"]): e for e in events
             }
+            published = 0
             for event in unique_events.values():
-                match_event(spark, event, model, config, aliases)
+                published += match_event(spark, event, model, config, aliases)
+            print(
+                f"[DISCOVERY] Finished matching {len(unique_events)} event pairs; published {published} contract pairs",
+                flush=True,
+            )
     finally:
         spark.stop()
 

@@ -41,6 +41,12 @@ export type EventRow = {
   kalshi_title: string | null; kalshi_event_id: string | null; polymarket_title: string | null;
   polymarket_event_id: string | null; cosine_similarity: number | null; review_status: string | null;
 };
+export type MatchedPair = {
+  match_id: string; section?: string;
+  kalshi_title?: string | null; polymarket_title?: string | null;
+  kalshi_yes_label?: string | null; cosine_similarity?: number | null;
+  kalshi_trade_url?: string | null; polymarket_trade_url?: string | null;
+};
 type Source<T> = { available: boolean; modified_at: string | null; total: number; rows: T[]; candidates: number; error: boolean };
 export type Summary = {
   sources: Record<"events" | "matches" | "quotes" | "comparisons", { available: boolean; rows: number; modified_at: string | null; error: boolean }>;
@@ -51,8 +57,8 @@ export type Live = { available: boolean; reason: string | null; state: string; l
 export type HistoryPoint = { ts: number | null; poly_yes: number | null; poly_no: number | null; kalshi_yes: number | null; kalshi_no: number | null };
 
 export type Board = {
-  summary: Summary | null; live: Live | null; events: EventRow[]; quotes: Quote[]; comparisons: Comparison[];
-  failed: boolean; refreshedAt: Date | null; loaded: boolean; refresh: () => void;
+  summary: Summary | null; live: Live | null; events: EventRow[]; matches: MatchedPair[]; quotes: Quote[]; comparisons: Comparison[];
+  failed: boolean; refreshedAt: Date | null; loaded: boolean; matchesLoaded: boolean; refresh: () => void;
 };
 
 async function getJson<T>(path: string): Promise<T> {
@@ -66,7 +72,7 @@ export const REFRESH_MS = 15000;
 /** Polls every API source; one failing source keeps its last good data. */
 export function useBoard(auto = true): Board {
   const [state, setState] = useState<Omit<Board, "refresh">>({
-    summary: null, live: null, events: [], quotes: [], comparisons: [], failed: false, refreshedAt: null, loaded: false,
+    summary: null, live: null, events: [], matches: [], quotes: [], comparisons: [], failed: false, refreshedAt: null, loaded: false, matchesLoaded: false,
   });
   const busy = useRef(false);
   const refresh = useCallback(async () => {
@@ -76,17 +82,21 @@ export function useBoard(auto = true): Board {
       const all = await Promise.allSettled([
         getJson<Summary>("/api/summary"), getJson<Live>("/api/live"), getJson<Source<EventRow>>("/api/events"),
         getJson<Source<Quote>>("/api/quotes"), getJson<Source<Comparison>>("/api/comparisons"),
+        getJson<Source<MatchedPair>>("/api/matches"),
       ]);
-      const [summary, live, events, quotes, comparisons] = all as [
+      const [summary, live, events, quotes, comparisons, matches] = all as [
         PromiseSettledResult<Summary>, PromiseSettledResult<Live>, PromiseSettledResult<Source<EventRow>>,
-        PromiseSettledResult<Source<Quote>>, PromiseSettledResult<Source<Comparison>>];
+        PromiseSettledResult<Source<Quote>>, PromiseSettledResult<Source<Comparison>>,
+        PromiseSettledResult<Source<MatchedPair>>];
       setState((prev) => ({
         summary: summary.status === "fulfilled" ? summary.value : prev.summary,
         live: live.status === "fulfilled" ? live.value : prev.live,
         events: events.status === "fulfilled" ? events.value.rows : prev.events,
         quotes: quotes.status === "fulfilled" ? quotes.value.rows : prev.quotes,
         comparisons: comparisons.status === "fulfilled" ? comparisons.value.rows : prev.comparisons,
-        failed: !all.every((r) => r.status === "fulfilled"),
+        matches: matches.status === "fulfilled" && !matches.value.error ? matches.value.rows : prev.matches,
+        matchesLoaded: (matches.status === "fulfilled" && !matches.value.error) || prev.matchesLoaded,
+        failed: !all.every((r) => r.status === "fulfilled") || (matches.status === "fulfilled" && matches.value.error),
         refreshedAt: all.some((r) => r.status === "fulfilled") ? new Date() : prev.refreshedAt,
         loaded: true,
       }));
@@ -100,7 +110,7 @@ export function useBoard(auto = true): Board {
     const timer = setInterval(() => void refresh(), REFRESH_MS);
     return () => clearInterval(timer);
   }, [refresh, auto]);
-  return { ...state, refresh: () => void refresh() };
+  return { ...state, refresh };
 }
 
 export function useHistory(candidate: string | null, tick: Date | null): HistoryPoint[] | null {

@@ -7,7 +7,7 @@ import { Pairs, spreadTone } from "./Pairs";
 import { TradeLinks } from "./TradeLinks";
 import { sortComparisons, sortQuotes } from "../quoteSorting";
 import {
-  type Board, type Comparison, agoSeconds, cents, isStale, leadOf, liveTitle, navigate, num, signed, spreadOf, title,
+  type Board, type Comparison, type MatchedPair, agoSeconds, cents, isStale, leadOf, liveTitle, navigate, num, signed, spreadOf, title,
   useBoard,
 } from "../lib";
 
@@ -112,20 +112,41 @@ function Empty({ children }: { children: string }) {
   return <p className="rule-t py-10 text-white/65">{children}</p>;
 }
 
-function Contracts({ rows }: { rows: Comparison[] }) {
+function Contracts({ rows, matches }: { rows: Comparison[]; matches: MatchedPair[] }) {
   const [all, setAll] = useState(false);
+  const pricedIds = new Set(rows.map((row) => row.match_id));
+  const pending = matches.filter((pair) => !pricedIds.has(pair.match_id));
+  const pendingShown = all ? pending : pending.slice(0, 12);
   const sorted = sortComparisons(rows);
   const shown = all ? sorted : sorted.slice(0, 12);
   const cols = "md:grid-cols-[minmax(0,1fr)_90px_90px_70px_70px_80px_80px_80px]";
   return (
     <section className="wrap mt-24 md:mt-36">
-      <Heading note="Fresh, usable pairs first, ranked by spread. Stale pairs follow; failed or missing quotes are last.">Matched contracts</Heading>
-      {!rows.length ? <Empty>No matched contracts yet. Run prod/quotes.py.</Empty> : (
+      <Heading note="Saved pairs appear before prices arrive. Priced rows show the trading directions.">Matched contracts</Heading>
+      {!rows.length && !pending.length ? <Empty>No matched contracts yet. Use Refresh contracts to find pairs.</Empty> : (
         <>
-          <div className={`hidden gap-x-4 pb-3 label md:grid ${cols}`}>
+          {pending.length > 0 && (
+            <div className="mb-6">
+              <p className="mb-3 text-sm text-white/65">{pending.length} matched pairs awaiting prices. Start live updates if stopped; otherwise the initial price fetch is still running.</p>
+              <ul aria-label="Contracts awaiting prices">
+                {pendingShown.map((pair) => (
+                  <li key={pair.match_id} className="rule-b py-4 text-[15px]">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span className="font-medium">{pair.kalshi_title || "Kalshi contract"}</span>
+                      <span className="text-sm text-white/60">Awaiting prices</span>
+                    </div>
+                    <p className="mt-1 text-white/60">Polymarket: {pair.polymarket_title || "—"}</p>
+                    <p className="mt-1 text-sm text-white/60">{pair.kalshi_yes_label ? `Outcome: ${pair.kalshi_yes_label} · ` : ""}Similarity {num(pair.cosine_similarity, 3)} · Pair {pair.match_id.slice(0, 8)}</p>
+                    <TradeLinks row={pair} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {rows.length > 0 && <div className={`hidden gap-x-4 pb-3 label md:grid ${cols}`}>
             <span>Contract</span><span>YES on</span><span>NO on</span><span className="text-right">YES</span><span className="text-right">NO</span>
             <span className="text-right">Total</span><span className="text-right">Spread</span><span className="text-right">Similarity</span>
-          </div>
+          </div>}
           <ul>
             {shown.map((r) => {
               const stale = isStale(r);
@@ -149,8 +170,8 @@ function Contracts({ rows }: { rows: Comparison[] }) {
               );
             })}
           </ul>
-          {rows.length > 12 && (
-            <button type="button" className="pill-btn mt-6" onClick={() => setAll(!all)}>{all ? "Show the top 12" : `Show all ${rows.length}`}</button>
+          {(rows.length > 12 || pending.length > 12) && (
+            <button type="button" className="pill-btn mt-6" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all contracts"}</button>
           )}
         </>
       )}
@@ -226,6 +247,9 @@ export default function Dashboard() {
   const visibleComparisons = board.comparisons.filter(
     (comparison) => section === "all" || comparison.section === section
   );
+  const visibleMatches = board.matches.filter(
+    (pair) => section === "all" || pair.section === section
+  );
   const visibleLive = board.live ? { ...board.live, rows: board.live.rows.filter(
     (row) => section === "all" || row.section === section
   ) } : null;
@@ -257,7 +281,7 @@ export default function Dashboard() {
 
       <main>
         <h1 className="sr-only">Spreadboard live board</h1>
-        <PipelineControls section={section} onSection={setSection} />
+        <PipelineControls section={section} onSection={setSection} matches={board.matches} matchesLoaded={board.matchesLoaded} onDiscoveryFinished={board.refresh} />
         <Lead board={filteredBoard} />
         <PipelineStages summary={board.summary} />
 
@@ -282,7 +306,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        <Contracts rows={visibleComparisons} />
+        <Contracts rows={visibleComparisons} matches={visibleMatches} />
 
         <Quotes rows={board.quotes} />
         <Events rows={board.events} />

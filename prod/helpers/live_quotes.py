@@ -7,6 +7,7 @@ from pathlib import Path
 
 from helpers.kafka import json_default
 from helpers.matching import compatible_outcomes
+from helpers.pair_store import saved_pairs
 
 STREAM_HEALTH_SECONDS = 45
 
@@ -62,8 +63,7 @@ def save_json(path, value):
 
 
 def load_pairs(data_dir, section="all"):
-    path = Path(data_dir) / "tracked_pairs.json"
-    pairs = json.loads(path.read_text()) if path.exists() else {}
+    pairs = saved_pairs(data_dir)
     return {
         key: pair
         for key, pair in pairs.items()

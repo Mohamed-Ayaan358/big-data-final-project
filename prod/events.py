@@ -11,19 +11,14 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from helpers.kafka import publish_frame, save_frame
-from pyspark.sql import SparkSession
+from helpers.section_catalog import load_sections, resolve_section
+from pyspark.sql import SparkSession, Window
 from pyspark.sql import functions as F
-from settings import SPARK_SHUFFLE_PARTITIONS, stage_settings
+from settings import DATA_DIR, SPARK_SHUFFLE_PARTITIONS, stage_settings
 
 # Settings
 KALSHI_API = "https://external-api.kalshi.com/trade-api/v2"
 POLYMARKET_API = "https://gamma-api.polymarket.com"
-# Use None to scan all events, or pick a section from the mapping below.
-# Each entry maps to (Kalshi series category, Polymarket event tag slug).
-SECTION_FILTERS = {
-    "Sports": ("Sports", "sports"),
-    "Politics": ("Politics", "politics"),
-}
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 INCLUDE_CLOSED = False
 TARGETED_SEARCH_LIMIT = 0
@@ -253,12 +248,92 @@ def score_event_pairs(kalshi_embeddings, polymarket_embeddings):
 def selected_section(arguments, default):
     """Accept one optional section name, without command-line flags."""
     if len(arguments) > 1:
-        raise ValueError("Usage: python3 prod/events.py [sports|politics|all]")
-    name = arguments[0] if arguments else default
-    sections = {"sports": "Sports", "politics": "Politics", "all": None}
-    if name.casefold() not in sections:
-        raise ValueError("Choose sports, politics or all")
-    return sections[name.casefold()]
+        raise ValueError("Usage: python3 prod/events.py [SECTION|all]")
+    section = resolve_section(arguments[0] if arguments else default, DATA_DIR)
+    return section["label"] if section else None
+
+
+def collect_section_events(section, config):
+    """Filter both exchanges using saved references for a shared section."""
+    entry = resolve_section(section, config.data_dir) if section else None
+    kalshi_filters = {}
+    if entry and entry["kalshi_categories"]:
+        series = []
+        for category in entry["kalshi_categories"]:
+            series.extend(get_json(f"{KALSHI_API}/series", category=category)["series"])
+        kalshi_filters["series_tickers"] = {item["ticker"] for item in series}
+        if not series:
+            return [], []
+    kalshi = collect_exchange(
+        f"{KALSHI_API}/events",
+        "cursor",
+        "cursor",
+        "event_ticker",
+        ("open", "closed", "settled") if INCLUDE_CLOSED else ("open",),
+        200,
+        kalshi=True,
+        event_limit=config.event_limit,
+        **kalshi_filters,
+    )
+    tags = entry["polymarket_tags"] if entry else []
+    polymarket = {}
+    for tag in tags or [None]:
+        filters = {}
+        if tag:
+            filters = (
+                {"tag_id": tag["id"]} if tag.get("id") else {"tag_slug": tag["slug"]}
+            )
+        for status, event in collect_exchange(
+            f"{POLYMARKET_API}/events/keyset",
+            "next_cursor",
+            "after_cursor",
+            "slug",
+            ("open", "closed") if INCLUDE_CLOSED else ("open",),
+            50,
+            kalshi=False,
+            event_limit=config.event_limit,
+            **filters,
+        ):
+            polymarket.setdefault(str(event["slug"]), (status, event))
+    return kalshi, list(polymarket.values())[: config.event_limit]
+
+
+def label_event_pairs(selected, polymarket_events_df, section, data_dir):
+    """Carry the selected search section, or source tags, into Kafka records."""
+    if section is not None:
+        selected = selected.withColumn(
+            "section", F.lit(resolve_section(section, data_dir)["key"])
+        )
+    else:
+        # Broadcast the small source-tag lookup, then choose a broad shared
+        # category before a fine tag. All labeling stays inside Spark.
+        references = {
+            tag["slug"]: (entry["key"], 0 if entry["kalshi_categories"] else 1)
+            for entry in load_sections(data_dir)
+            for tag in entry["polymarket_tags"]
+        }
+        lookup = selected.sparkSession.createDataFrame(
+            [(slug, key, priority) for slug, (key, priority) in references.items()],
+            "tag_slug STRING, section_key STRING, priority INT",
+        )
+        event_tags = polymarket_events_df.select(
+            F.col("event_id").alias("polymarket_event_id"),
+            F.posexplode_outer("tags").alias("position", "tag_slug"),
+        )
+        first_tag = Window.partitionBy("polymarket_event_id").orderBy(
+            F.col("priority").asc_nulls_last(), "position"
+        )
+        sections = (
+            event_tags.join(F.broadcast(lookup), "tag_slug", "left")
+            .withColumn("rank", F.row_number().over(first_tag))
+            .filter(F.col("rank") == 1)
+            .select(
+                "polymarket_event_id",
+                F.coalesce("section_key", F.lit("unknown")).alias("section"),
+            )
+        )
+        selected = selected.join(sections, "polymarket_event_id")
+    return selected
 
 
 def main():
@@ -293,69 +368,22 @@ def main():
     spark.conf.set("spark.sql.session.timeZone", "UTC")
 
     try:
-        # 1. Resolve the section filters and collect a balanced sample.
-        kalshi_statuses = ("open", "closed", "settled") if INCLUDE_CLOSED else ("open",)
-        polymarket_statuses = ("open", "closed") if INCLUDE_CLOSED else ("open",)
-
-        kalshi_filters = {}
-        polymarket_filters = {}
-        if section is not None:
-            if section not in SECTION_FILTERS:
-                raise ValueError(
-                    f"Unknown section {section!r}. Choose from {', '.join(SECTION_FILTERS)}."
-                )
-            kalshi_category, polymarket_tag = SECTION_FILTERS[section]
-            # Kalshi filters series by category. Resolve the eligible tickers once.
-            series = get_json(f"{KALSHI_API}/series", category=kalshi_category)[
-                "series"
-            ]
-            if not series:
-                raise ValueError(
-                    f"Kalshi returned no series for category {kalshi_category!r}"
-                )
-            kalshi_filters["series_tickers"] = {item["ticker"] for item in series}
-            # Polymarket accepts the tag directly on its event listing endpoint.
-            polymarket_filters["tag_slug"] = polymarket_tag
-
+        # 1. Resolve the section filters and collect bounded samples.
         print(f"Discovering section: {section or 'All events'}")
-        kalshi_events = collect_exchange(
-            f"{KALSHI_API}/events",
-            "cursor",
-            "cursor",
-            "event_ticker",
-            kalshi_statuses,
-            200,
-            kalshi=True,
-            event_limit=config.event_limit,
-            **kalshi_filters,
-        )
-        polymarket_events = collect_exchange(
-            f"{POLYMARKET_API}/events/keyset",
-            "next_cursor",
-            "after_cursor",
-            "slug",
-            polymarket_statuses,
-            50,
-            kalshi=False,
-            event_limit=config.event_limit,
-            **polymarket_filters,
-        )
+        kalshi_events, polymarket_events = collect_section_events(section, config)
         print(
             f"Collected Kalshi: {len(kalshi_events)}; Polymarket: {len(polymarket_events)}"
         )
 
-        # Equalize sample sizes before the cross join so both exchanges contribute equally.
-        balanced_count = min(len(kalshi_events), len(polymarket_events))
-        if balanced_count < config.event_limit:
-            print(
-                f"Shortfall: retaining {balanced_count} events per exchange (target: {config.event_limit})."
-            )
-        kalshi_events = kalshi_events[:balanced_count]
-        polymarket_events = polymarket_events[:balanced_count]
-        print(f"Balanced sample: {balanced_count} events per exchange")
+        # Keep every collected event. Equal sample sizes are not required for
+        # a cross join; truncation can discard the only matching counterpart.
+        if not kalshi_events or not polymarket_events:
+            print("[DISCOVERY] One exchange returned no events; no matches published.")
+            return
+        print(f"Comparing {len(kalshi_events)} x {len(polymarket_events)} events")
 
         # 2. Optionally search Polymarket using open Kalshi event titles.
-        # Keep search results separate from the balanced sample used for scoring.
+        # Keep search results separate from the samples used for scoring.
         searched_polymarket_events = {}
         open_kalshi_events = [
             event for status, event in kalshi_events if status == "open"
@@ -403,17 +431,6 @@ def main():
             print(f"{name}: {frame.count()} events")
             frame.select("event_id", "title", "status").show(10, truncate=False)
 
-        # Inspect a section-specific keyword before scoring the full sample.
-        SEARCH_TERM = "nba" if section == "Sports" else "president"
-        for name, frame in (
-            ("Kalshi", kalshi_events_df),
-            ("Polymarket", polymarket_events_df),
-        ):
-            print(name)
-            frame.filter(F.lower("title").contains(SEARCH_TERM.lower())).select(
-                "event_id", "title", "status"
-            ).show(30, truncate=False)
-
         # 4. Embed event titles and subtitles, then cross-join and score every pair.
         # The model runs on the driver and may download its files on first use.
         # A full sample of 2,000 per exchange yields 4 million pairs in Spark.
@@ -460,23 +477,9 @@ def main():
         selected = top_10_matches_df.filter(
             F.col("cosine_similarity") > config.threshold
         )
-        if section is not None:
-            selected = selected.withColumn("section", F.lit(section.lower()))
-        else:
-            # Preserve API tags when discovering across all sections.
-            event_tags = polymarket_events_df.select(
-                F.col("event_id").alias("polymarket_event_id"), "tags"
-            )
-            selected = (
-                selected.join(event_tags, "polymarket_event_id")
-                .withColumn(
-                    "section",
-                    F.when(F.array_contains("tags", "sports"), "sports")
-                    .when(F.array_contains("tags", "politics"), "politics")
-                    .otherwise("unknown"),
-                )
-                .drop("tags")
-            )
+        selected = label_event_pairs(
+            selected, polymarket_events_df, section, config.data_dir
+        )
         save_frame(selected, config.data_dir, "events/published")
         publish_frame(
             config.broker,

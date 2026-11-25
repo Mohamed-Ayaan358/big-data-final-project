@@ -10,8 +10,13 @@ python3 -m pip install -r prod/requirements.txt
 python3 dashboard/server.py
 ```
 
-Open **http://localhost:8050/app**. Choose a section and use **Start live updates** / **Stop live updates**.
+Open **http://localhost:8050/app**. Choose a section, **Refresh contracts**, then **Start live updates** for prices.
+**Stop live updates** stops price workers; discovery remains independent.
 Kafka must already be running. **Run details** shows the pipeline log.
+**Find sections** updates the shared section list. **Refresh contracts** finds and saves
+pairs even when prices are stopped. Running WebSockets subscribe to new pairs automatically.
+Discovery never runs `quotes.py`; that script fetches initial prices when live updates start.
+**Matched contracts** shows saved discovery results immediately, labelled **Awaiting prices** until comparisons arrive.
 
 Events and matches come from `prod/data/events/published/` and `prod/data/markets/published/`.
 Quotes and comparisons come from `prod/data/latest/*.parquet`. These files update

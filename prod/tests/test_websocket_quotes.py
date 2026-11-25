@@ -373,6 +373,7 @@ class PipelineOrderTests(unittest.TestCase):
         with (
             patch.object(pipeline.sys, "argv", ["pipeline.py", "all"]),
             patch.object(pipeline, "ensure_topics"),
+            patch.object(pipeline, "load_pairs", return_value={"unit-pair": PAIR}),
             patch.object(pipeline.signal, "signal"),
             patch.object(
                 pipeline.subprocess, "check_output", return_value="/unit/java"
@@ -386,8 +387,6 @@ class PipelineOrderTests(unittest.TestCase):
             [name for name, _ in processes],
             [
                 "kafka.py",
-                "events.py",
-                "markets.py",
                 "quotes.py",
                 "market_tracker.py",
                 "live_quotes.py",

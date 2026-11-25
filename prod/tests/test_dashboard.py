@@ -81,8 +81,14 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(result["candidates"], 0)
 
     def test_quiet_stream_uses_health_age_instead_of_price_age(self):
-        self.save(comparison(1000, max_fetch_age_seconds=3600,
-            uses_websocket_health=True, max_health_age_seconds=1))
+        self.save(
+            comparison(
+                1000,
+                max_fetch_age_seconds=3600,
+                uses_websocket_health=True,
+                max_health_age_seconds=1,
+            )
+        )
         current = self.reader.snapshot("comparison", 100, 1010)
         self.assertTrue(current["rows"][0]["fresh"])
         self.assertTrue(current["rows"][0]["live_candidate"])
@@ -179,6 +185,56 @@ class PipelineControlTests(unittest.TestCase):
             self.request("/api/pipeline/start", {}, Host="example.com")[0], 400
         )
         self.job.start.assert_not_called()
+
+    def test_saved_sections_are_available_without_hardcoded_ui_options(self):
+        (self.root / "sections.json").write_text(
+            json.dumps(
+                {
+                    "sections": [
+                        dict(
+                            key="science",
+                            label="Science",
+                            kalshi_categories=["Science"],
+                            polymarket_tags=[
+                                dict(id="7", label="Science", slug="science")
+                            ],
+                        )
+                    ]
+                }
+            )
+        )
+        status, body = self.request("/api/sections")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["sections"][0]["value"], "science")
+        self.assertEqual(body["sections"][0]["sources"], ["Kalshi", "Polymarket"])
+        self.assertEqual(
+            self.request("/api/pipeline/start", {"section": "science"})[0], 200
+        )
+        self.job.start.assert_called_once_with("science")
+
+    def test_discovery_is_separate_from_starting_or_stopping_live_workers(self):
+        discovery = Mock()
+        discovery.status.return_value = {"running": True, "state": "running"}
+        self.server.discovery = discovery
+        status, body = self.request("/api/discovery/markets", {"section": "all"})
+        self.assertEqual(status, 200)
+        self.assertTrue(body["running"])
+        discovery.start.assert_called_once_with("markets", "all")
+        self.job.start.assert_not_called()
+        self.job.stop.assert_not_called()
+        self.assertEqual(
+            self.request("/api/discovery/sections", {}, Origin="https://example.com")[
+                0
+            ],
+            403,
+        )
+
+    def test_discovery_validation_error_is_shown_to_the_user(self):
+        self.server.discovery = Mock()
+        self.server.discovery.start.side_effect = ValueError("Choose a shared section")
+        status, body = self.request("/api/discovery/markets", {"section": "all"})
+        self.assertEqual(status, 400)
+        self.assertIn("Choose a shared section", body["error"])
 
     def test_custom_data_directory_keeps_controls_disabled(self):
         self.server.job = None

@@ -45,17 +45,24 @@ def stage_settings(stage):
         idle_seconds=BATCH_SECONDS,
         max_records=ARCHIVE_ROWS,
     )
+    # A refresh has its own event queue and consumer group. Live workers keep
+    # reading the existing matched-markets topic, with their offsets untouched.
+    refresh = os.environ.get("BD_REFRESH_MARKETS") == "1"
+    event_topic = TOPIC_PREFIX + (
+        "matched-events-refresh" if refresh else "matched-events"
+    )
     stages = {
         "events": dict(
             section=SECTION,
             event_limit=EVENT_LIMIT,
             top_events=TOP_EVENTS,
-            output_topic=TOPIC_PREFIX + "matched-events",
+            output_topic=event_topic,
         ),
         "markets": dict(
-            input_topic=TOPIC_PREFIX + "matched-events",
+            input_topic=event_topic,
             output_topic=TOPIC_PREFIX + "matched-markets",
-            group=GROUP_PREFIX + "-market-matcher",
+            group=GROUP_PREFIX + ("-market-refresh" if refresh else "-market-matcher"),
+            new_only=refresh,
             aliases=ALIASES_FILE,
             require_same_label=REQUIRE_SAME_LABEL,
         ),

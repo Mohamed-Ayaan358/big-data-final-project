@@ -6,14 +6,14 @@ Compare real Kalshi and Polymarket contracts and screen their prices for potenti
 
 **Frontend:** `dashboard/web/` — React dashboard served by `dashboard/server.py`.
 
-First, discover and seed once:
+Discover contracts first; start price tracking when ready:
 
 ```text
 Event APIs -> events.py
                  | Kafka: matched-events
 Contract APIs -> markets.py
                  | Kafka: matched-markets
-Price APIs -> quotes.py (fetch once)
+Price APIs -> quotes.py (Start live updates: fetch once)
                  | Kafka: quote-updates
               kafka.py -> Latest Parquet -> Dashboard
 ```
@@ -44,7 +44,8 @@ python3 -m pip install -r prod/requirements.txt
 python3 dashboard/server.py
 ```
 
-Open **http://localhost:8050/app**, choose a section and click **Start live updates**.
+Open **http://localhost:8050/app**, choose a section and click **Refresh contracts**.
+When discovery finishes, click **Start live updates** for prices.
 **Stop live updates** stops the workers. **Run details** shows progress and errors.
 The dashboard does not start Kafka.
 
@@ -80,12 +81,22 @@ every 10 seconds; they do not poll exchange prices.
    Parquet data by contract/pair ID. The dashboard reads it for quotes/comparisons
    and also reads `market-ticks` for its live feed. Its 15-second screen refresh does not call exchange price APIs.
 
-Discovery and matching run once per Start; WebSocket collection, live comparisons
-and saving keep running until stopped. Rerun discovery/matching to find new pairs.
+Discovery and matching run independently through **Refresh contracts**.
+**Start live updates** loads saved pairs, calls `quotes.py` once, and starts WebSockets.
+**Stop live updates** stops price workers without cancelling discovery.
+
+**Find sections** saves Kalshi categories and Polymarket tags in `prod/data/sections.json`
+and updates the dropdown. **Refresh contracts** works with live prices stopped:
+it saves pairs in `prod/data/matched_pairs.json` and publishes new IDs to Kafka.
+A running tracker subscribes automatically; otherwise start prices later.
+It runs `events.py -> Kafka matched-events-refresh -> markets.py -> Kafka matched-markets`.
+Discovery never calls `quotes.py`. New pairs added during live tracking receive WebSocket snapshots.
+The dropdown and search commands accept only sections with references on both exchanges.
+Shared section labels are search scopes, not proof of equivalent contracts. Matching limits still apply.
 
 ## Data and checks
 
-- Tracked IDs: `prod/data/tracked_pairs.json`; latest prices: `prod/data/quote_cache.json`.
+- Saved pairs: `prod/data/matched_pairs.json`; active tracker IDs: `prod/data/tracked_pairs.json`; latest prices: `prod/data/quote_cache.json`.
 - Current quotes/comparisons: `prod/data/latest/` (at most 1,000 records per file). Updates replace existing rows/files; old backups remain outside the current view.
 - The dashboard loads updated Parquet records and keeps the latest comparison for each trade direction.
 - A candidate needs a positive spread, available size and valid books and healthy streams on both legs. Fees and settlement rules still need validation; no orders are placed.

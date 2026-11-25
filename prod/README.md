@@ -1,13 +1,13 @@
 # Prediction-market pipeline
 
-First, discover and seed once:
+Discover contracts first; start price tracking when ready:
 
 ```text
 Event APIs -> events.py
                  | Kafka: matched-events
 Contract APIs -> markets.py
                  | Kafka: matched-markets
-Price APIs -> quotes.py (fetch once)
+Price APIs -> quotes.py (Start live updates: fetch once)
                  | Kafka: quote-updates
               kafka.py -> Latest Parquet -> Dashboard
 ```
@@ -49,7 +49,8 @@ python3 dashboard/server.py
 
 Put the Kalshi key download in `.secrets/kalshi-key.txt` (ignored by Git),
 or set `KALSHI_KEY_FILE`. Kalshi WebSockets require this key.
-Open **http://localhost:8050/app**, choose a section and click **Start live updates**.
+Open **http://localhost:8050/app**, choose a section and click **Refresh contracts**.
+When discovery finishes, click **Start live updates** for prices.
 **Stop live updates** stops the workers. **Run details** shows progress and errors.
 In **Run details**, `[QUOTE FETCH]` records the one-time REST fetch’s start/finish
 in New York time, unique request count, errors and elapsed seconds. The final line
@@ -89,12 +90,14 @@ python3 prod/market_tracker.py TOPIC POLY_SLUGS KALSHI_TICKERS NAMES --kalshi-ke
 
 ## New contracts and output
 
-- Discovery/matching run once per Start. Run `events.py` and `markets.py` again to discover new pairs while tracking. New `matched-markets` messages automatically expand the tracker's subscriptions.
+- Use **Find sections** to save source categories/tags in `prod/data/sections.json`. Saved section keys work as arguments to `events.py` and `pipeline.py`; they are not limited to Sports/Politics.
+- **Refresh contracts** works independently of live prices. It saves pairs in `prod/data/matched_pairs.json` and sends new pairs through Kafka. Already saved pairs are skipped for publishing. A running tracker subscribes automatically; otherwise start live updates later. Progress appears in Run details (`prod/data/discovery.log`).
+- Equivalent terminal commands: `python3 prod/discover.py sections`, then `python3 prod/discover.py markets SECTION`. Start prices separately with `python3 prod/pipeline.py SECTION`. Only sections with references on both exchanges are selectable; matching limits in `settings.py` still apply. Tags are search scopes, not proof of equivalent contracts.
 - The tracker uses **all published pairs above the threshold**; discovery's top-event limit still controls which events reach market matching. Change it in `settings.py` to expand coverage.
 - Polymarket YES and NO keep separate prices, quantities and timestamps. A missing side stays blank. Quiet books stay valid while their connections are healthy. Empty books, lost sockets or sequence gaps invalidate prices; reconnects request fresh snapshots.
 - Kalshi books contain YES/NO bids. Each executable ask is `1 − best opposite-side bid`, with that level's available size. This is not `1 − YES ask`.
 - Settings: `settings.py`. Three Kafka partitions by default; keys keep each pair's updates ordered.
-- Tracked IDs: `prod/data/tracked_pairs.json`; latest price cache: `prod/data/quote_cache.json`, updated by `live_quotes.py`.
+- Saved pairs: `prod/data/matched_pairs.json`; active tracker IDs: `prod/data/tracked_pairs.json`; latest price cache: `prod/data/quote_cache.json`, updated by `live_quotes.py`.
 - Current Parquet data: `prod/data/latest/`. Rows are keyed by exchange/contract ID or match/direction; fixed filenames are replaced atomically, with at most 1,000 rows per file. No full Spark price snapshot is appended each cycle.
 - Old `history/` and Spark price backups are preserved offline. Once current-data mode starts, they cannot replace the dashboard’s current prices. A writer lock prevents two local savers from updating the same files.
 - A candidate requires positive spread, available quantity and valid books on healthy streams. Healthy unchanged books do not go grey. Missing books, disconnected streams or missing health confirmations do; actual fees and settlement equivalence still need validation. No orders are placed.

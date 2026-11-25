@@ -29,7 +29,10 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "prod"))
 from helpers.dashboard_data import archive_reader  # noqa: E402
 from helpers.live_quotes import STREAM_HEALTH_SECONDS  # noqa: E402
-from pipeline import PipelineJob  # noqa: E402
+from helpers.live_quotes import load_pairs  # noqa: E402
+from helpers.market_links import saved_trade_links  # noqa: E402
+from helpers.section_catalog import resolve_section, section_options  # noqa: E402
+from pipeline import DiscoveryJob, PipelineJob  # noqa: E402
 from settings import BROKER, stage_settings  # noqa: E402
 
 WEB_DIST = REPO / "dashboard" / "web" / "dist"
@@ -279,6 +282,26 @@ def snapshot(name, data_dir, limit, now=None):
     now = time.time() if now is None else now
     result = dict(NO_DATA)
     try:
+        catalog = Path(data_dir) / "matched_pairs.json"
+        if name == "matches" and catalog.exists():
+            # Discovery results exist before any price worker has run.
+            pairs = list(load_pairs(data_dir).values())
+            links = saved_trade_links(Path(data_dir))
+            rows = []
+            for pair in pairs[:limit]:
+                row = dict(pair)
+                saved = links.get(pair["match_id"], {})
+                for key in ("kalshi_trade_url", "polymarket_trade_url"):
+                    row[key] = safe_url(pair.get(key) or saved.get(key))
+                rows.append(row)
+            return {
+                **NO_DATA,
+                "available": True,
+                "source": "pair-catalog",
+                "modified_at": iso(catalog.stat().st_mtime),
+                "total": len(pairs),
+                "rows": rows,
+            }
         if name in ("quotes", "comparisons"):
             kind = "quote" if name == "quotes" else "comparison"
             archived = archive_reader(Path(data_dir).resolve()).snapshot(
@@ -810,6 +833,8 @@ class Handler(BaseHTTPRequestHandler):
         if urlsplit(self.path).path not in (
             "/api/pipeline/start",
             "/api/pipeline/stop",
+            "/api/discovery/sections",
+            "/api/discovery/markets",
         ):
             self.method_not_allowed()
             return
@@ -839,17 +864,33 @@ class Handler(BaseHTTPRequestHandler):
                 409,
                 {"error": "pipeline controls require the default prod/data directory"},
             )
-        if urlsplit(self.path).path.endswith("/start"):
+        path = urlsplit(self.path).path
+        if path.startswith("/api/discovery/"):
+            if self.server.discovery is None:
+                return json_reply(409, {"error": "discovery controls are unavailable"})
+            try:
+                self.server.discovery.start(
+                    path.rsplit("/", 1)[1], body.get("section", "all")
+                )
+            except ValueError as error:
+                raise BadRequest(str(error))
+            return json_reply(200, self.server.discovery.status())
+        if path.endswith("/start"):
             section = body.get("section", "sports")
-            if section not in ("sports", "politics", "all"):
-                raise BadRequest("choose sports, politics or all")
+            try:
+                resolve_section(section, self.server.data_dir)
+            except ValueError as error:
+                raise BadRequest(str(error))
             resume = body.get("resume", False)
             if not isinstance(resume, bool):
                 raise BadRequest("resume must be true or false")
-            if resume:
-                job.start(section, resume=True)
-            else:
-                job.start(section)
+            try:
+                if resume:
+                    job.start(section, resume=True)
+                else:
+                    job.start(section)
+            except ValueError as error:
+                raise BadRequest(str(error))
         else:
             job.stop()
         return json_reply(200, job.status())
@@ -877,6 +918,21 @@ class Handler(BaseHTTPRequestHandler):
                     "running": False,
                     "state": "disabled",
                     "section": None,
+                    "log": "",
+                },
+            )
+        if url.path == "/api/sections":
+            return json_reply(200, {"sections": section_options(self.server.data_dir)})
+        if url.path == "/api/discovery":
+            discovery = self.server.discovery
+            return json_reply(
+                200,
+                discovery.status()
+                if discovery
+                else {
+                    "enabled": False,
+                    "running": False,
+                    "state": "disabled",
                     "log": "",
                 },
             )
@@ -956,6 +1012,7 @@ def make_server(host, port, data_dir, live=None, web_dir=WEB_DIST, job=None):
     server.job = job
     if job is None and Path(data_dir).resolve() == DEFAULT_DATA_DIR.resolve():
         server.job = PipelineJob()
+    server.discovery = DiscoveryJob() if isinstance(server.job, PipelineJob) else None
     server.web_dir = Path(web_dir)
     server.static_lock = threading.Lock()
     server.static_signature = None
@@ -1016,6 +1073,8 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     finally:
+        if server.discovery is not None:
+            server.discovery.stop()
         if server.job is not None:
             server.job.stop()
         server.server_close()

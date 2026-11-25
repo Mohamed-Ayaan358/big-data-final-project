@@ -475,6 +475,40 @@ class SourceResolutionTest(unittest.TestCase):
     def comparisons(self, **kwargs):
         return server.snapshot("comparisons", self.root, 100, **kwargs)
 
+    def test_discovered_pairs_visible_before_any_quotes_or_tracker(self):
+        # Metadata fixture only; no prices or live Kafka messages are created.
+        pair = dict(match_id="unit-new", section="politics", kalshi_title="Unit question?",
+                    polymarket_title="Unit question?", kalshi_contract_id="unit-k",
+                    polymarket_contract_id="unit-p", cosine_similarity=0.99)
+        (self.root / "matched_pairs.json").write_text(json.dumps({pair["match_id"]: pair}))
+        result = server.snapshot("matches", self.root, 100)
+        self.assertTrue(result["available"])
+        self.assertEqual(result["source"], "pair-catalog")
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["rows"][0]["kalshi_title"], "Unit question?")
+        self.assertEqual(result["rows"][0]["section"], "politics")
+        self.assertFalse(self.comparisons()["available"])
+        self.assertFalse((self.root / "tracked_pairs.json").exists())
+
+    def test_empty_catalog_does_not_restore_old_parquet_matches(self):
+        write_fixture(self.root)
+        (self.root / "matched_pairs.json").write_text("{}")
+        result = server.snapshot("matches", self.root, 100)
+        self.assertTrue(result["available"])
+        self.assertEqual(result["total"], 0)
+        self.assertEqual(result["rows"], [])
+
+    def test_catalog_respects_limit_and_validates_links_without_quote_rows(self):
+        pair = dict(match_id="unit-new", kalshi_title="Unit", polymarket_title="Unit",
+                    kalshi_trade_url="javascript:alert(1)", polymarket_trade_url="https://polymarket.com/event/unit")
+        (self.root / "matched_pairs.json").write_text(json.dumps({pair["match_id"]: pair}))
+        limited = server.snapshot("matches", self.root, 0)
+        self.assertEqual(limited["total"], 1)
+        self.assertEqual(limited["rows"], [])
+        result = server.snapshot("matches", self.root, 100)
+        self.assertIsNone(result["rows"][0]["kalshi_trade_url"])
+        self.assertEqual(result["rows"][0]["polymarket_trade_url"], pair["polymarket_trade_url"])
+
     def test_newest_complete_dir_wins_and_incomplete_is_ignored(self):
         write_dataset(self.root, "quotes/comparisons", comparison_table(match_id=["old", "old"]), age=60)
         write_dataset(self.root, "quotes/comparisons", comparison_table(match_id=["new", "new"]), age=10)

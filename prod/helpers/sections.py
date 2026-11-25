@@ -6,8 +6,8 @@ from functools import lru_cache
 
 def pair_section(pair, event_sections):
     explicit = pair.get("section")
-    if isinstance(explicit, str) and explicit.lower() in ("sports", "politics"):
-        return explicit.lower()
+    if isinstance(explicit, str) and explicit.strip() and explicit != "unknown":
+        return explicit.strip().casefold()
     return event_sections.get(pair.get("polymarket_event_id"), "unknown")
 
 
