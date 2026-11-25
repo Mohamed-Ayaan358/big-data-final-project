@@ -267,6 +267,7 @@ export default function Dashboard() {
   ) } : null;
   const filteredBoard = { ...board, comparisons: visibleComparisons, live: visibleLive };
   const [selected, setSelected] = useState<string | null>(null);
+  const [allPairs, setAllPairs] = useState(false);
   const liveRows = visibleLive?.rows ?? [];
   const state = board.live?.state ?? "…";
   const stateOk = state === "connected";
@@ -300,7 +301,14 @@ export default function Dashboard() {
           <Heading note="Each bar is YES plus NO against the $1 line. Open the pair for all three pairings and the raw asks.">Live pairs</Heading>
           <span id="h-pairs" className="sr-only">Live pairs</span>
           {liveRows.length ? (
-            <Pairs rows={liveRows} selected={selected} onSelect={(c) => setSelected(selected === c ? null : c)} />
+            <>
+              <Pairs rows={liveRows} limit={allPairs ? undefined : 12} selected={selected} onSelect={(c) => setSelected(selected === c ? null : c)} />
+              {liveRows.length > 12 && (
+                <button type="button" className="pill-btn mt-6" onClick={() => setAllPairs(!allPairs)}>
+                  {allPairs ? "Show the top 12" : `Show all ${liveRows.length}`}
+                </button>
+              )}
+            </>
           ) : (
             <Empty>
               {board.live?.available
