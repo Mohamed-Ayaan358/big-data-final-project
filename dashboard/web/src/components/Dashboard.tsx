@@ -7,8 +7,8 @@ import { Pairs, spreadTone } from "./Pairs";
 import { TradeLinks } from "./TradeLinks";
 import { sortComparisons, sortQuotes } from "../quoteSorting";
 import {
-  type Board, type Comparison, agoSeconds, cents, isStale, leadOf, liveTitle, money, navigate, num, signed, spreadOf, title,
-  toCents, useBoard,
+  type Board, type Comparison, agoSeconds, cents, isStale, leadOf, liveTitle, navigate, num, signed, spreadOf, title,
+  useBoard,
 } from "../lib";
 
 const DISCLAIMER =
@@ -113,82 +113,46 @@ function Empty({ children }: { children: string }) {
 }
 
 function Contracts({ rows }: { rows: Comparison[] }) {
-  const [only, setOnly] = useState(false);
-  const [minSim, setMinSim] = useState("");
-  const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
-  const min = parseFloat(minSim);
-  const q = query.trim().toLowerCase();
-  const filtered = rows
-    .filter((r) => !only || r.live_candidate === true)
-    .filter((r) => Number.isNaN(min) || (r.cosine_similarity != null && r.cosine_similarity >= min))
-    .filter((r) => !q || [r.kalshi_title, r.kalshi_yes_label, r.polymarket_title, r.polymarket_yes_label].filter(Boolean).join(" ").toLowerCase().includes(q));
-  const shown = sortComparisons(filtered);
-  const visible = all ? shown : shown.slice(0, 12);
+  const sorted = sortComparisons(rows);
+  const shown = all ? sorted : sorted.slice(0, 12);
+  const cols = "md:grid-cols-[minmax(0,1fr)_90px_90px_70px_70px_80px_80px_80px]";
   return (
-    <section className="wrap mt-24 md:mt-36" aria-labelledby="h-contracts">
+    <section className="wrap mt-24 md:mt-36">
       <Heading note="Fresh, usable pairs first, ranked by spread. Stale pairs follow; failed or missing quotes are last.">Matched contracts</Heading>
-      <span id="h-contracts" className="sr-only">Matched contracts</span>
-      <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4">
-        <button type="button" className="pill-btn" aria-pressed={only} onClick={() => setOnly(!only)}>Candidates only</button>
-        <label className="flex flex-col gap-1.5">
-          <span className="label">Min similarity</span>
-          <input className="field w-[140px]" type="number" min={0} max={1} step={0.01} inputMode="decimal" value={minSim} onChange={(e) => setMinSim(e.target.value)} />
-        </label>
-        <label className="flex min-w-[220px] flex-1 flex-col gap-1.5 md:max-w-[420px]">
-          <span className="label">Search</span>
-          <input className="field" type="search" placeholder="Contract title or label" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-        <p className="pb-3 text-[13px] text-white/65" aria-live="polite">Showing {visible.length} of {rows.length} directions</p>
-      </div>
-      {!visible.length ? (
-        <Empty>{rows.length ? "No direction matches these filters." : "No opportunities yet. Run prod/quotes.py."}</Empty>
-      ) : (
-        <ul>
-          {visible.map((r, i) => {
-            const stale = isStale(r);
-            const spread = spreadOf(r);
-            return (
-              <li key={`${r.match_id}-${r.buy_yes_exchange}`} className="rule-b grid gap-x-8 gap-y-4 py-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(110px,1fr)] md:items-center">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-[17px] font-medium leading-6">
-                    {r.live_candidate === true && <span className="h-2 w-2 shrink-0 rounded-full bg-gap" style={{ boxShadow: "0 0 8px var(--color-gap)" }} aria-label="Live candidate" />}
-                    <span className="min-w-0 break-words">{r.kalshi_title ?? "—"}</span>
-                    {r.section && <span className="shrink-0 text-[12px] font-normal uppercase tracking-wide text-white/50">{r.section}</span>}
+      {!rows.length ? <Empty>No matched contracts yet. Run prod/quotes.py.</Empty> : (
+        <>
+          <div className={`hidden gap-x-4 pb-3 label md:grid ${cols}`}>
+            <span>Contract</span><span>YES on</span><span>NO on</span><span className="text-right">YES</span><span className="text-right">NO</span>
+            <span className="text-right">Total</span><span className="text-right">Spread</span><span className="text-right">Similarity</span>
+          </div>
+          <ul>
+            {shown.map((r) => {
+              const stale = isStale(r);
+              return (
+                <li key={`${r.match_id}-${r.buy_yes_exchange}`} className={`rule-b py-4 ${stale ? "text-white/45" : ""}`}>
+                  <div className={`grid grid-cols-2 gap-x-4 gap-y-1 text-[15px] md:items-baseline ${cols}`}>
+                    <span className="min-w-0 max-md:col-span-2">
+                      <span className="block truncate font-medium" title={r.kalshi_title ?? undefined}>{r.kalshi_title ?? "—"}</span>
+                      <span className="block truncate text-[13px] text-white/55" title={r.polymarket_title ?? undefined}>{r.polymarket_title ?? "—"}</span>
+                    </span>
+                    <span><span className="md:hidden">YES on </span>{title(r.buy_yes_exchange)}</span>
+                    <span><span className="md:hidden">NO on </span>{title(r.buy_no_exchange)}</span>
+                    <span className="md:text-right"><span className="md:hidden">YES </span>{cents(r.buy_yes_ask)}</span>
+                    <span className="md:text-right"><span className="md:hidden">NO </span>{cents(r.buy_no_ask)}</span>
+                    <span className="md:text-right"><span className="md:hidden">Total </span>{cents(r.total_cost)}</span>
+                    <span className="md:text-right"><span className="md:hidden">Spread </span>{stale ? "stale" : signed(spreadOf(r))}</span>
+                    <span className="text-white/60 md:text-right"><span className="md:hidden">Similarity </span>{num(r.cosine_similarity, 3)}</span>
                   </div>
-                  <div className="mt-1 break-words text-sm text-white/60">{r.polymarket_title ?? "—"}</div>
-                  <div className="mt-2 text-[13px] text-white/65">
-                    {stale ? "STALE" : r.live_candidate ? "YES — potential candidate" : "NO — checks not met"} · YES {title(r.buy_yes_exchange)}, NO {title(r.buy_no_exchange)} · similarity {num(r.cosine_similarity, 3)} · {r.match_status ?? "—"}
-                  </div>
-                  <TradeLinks row={r} />
-                </div>
-                <div>
-                  <Bar yes={toCents(r.buy_yes_ask)} no={toCents(r.buy_no_ask)} stale={stale} height={20} delay={Math.min(i, 8) * 0.05} label={`${r.kalshi_title}: YES ${cents(r.buy_yes_ask)} plus NO ${cents(r.buy_no_ask)}, ${stale ? "stale snapshot" : "fresh snapshot"}`} />
-                  <div className="mt-2 text-[13px] text-white/65">
-                    {cents(r.buy_yes_ask)} + {cents(r.buy_no_ask)} = {cents(r.total_cost)} · {stale ? "stale snapshot" : "fresh snapshot"}
-                    {r.quote_error ? ` · ${r.quote_error}` : ""}
-                  </div>
-                  {stale && (
-                    <p className="mt-2 text-[13px] leading-5 text-white/65">
-                      Greyed out: a book is missing, an exchange disconnected, or connection-health confirmations stopped. Unchanged prices on healthy streams remain valid; untracked REST snapshots still expire.
-                    </p>
-                  )}
-                </div>
-                <div className="md:text-right">
-                  <div className={`font-heading text-[34px] italic leading-none ${spreadTone(spread, stale)}`}>{signed(spread)}</div>
-                  <div className="mt-1.5 text-[13px] text-white/65">
-                    {r.top_size == null ? "no size" : `${num(r.top_size, 2)} at top, ${money(r.gross_profit_at_top_size)}`}
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {shown.length > 12 && (
-        <button type="button" className="pill-btn mt-6" onClick={() => setAll(!all)}>
-          {all ? "Show the top 12" : `Show all ${shown.length}`}
-        </button>
+                  {r.quote_error && <p className="mt-2 flex items-center gap-2 text-[14px] text-cost"><span className="h-2 w-2 rounded-full bg-cost" aria-hidden />{r.quote_error}</p>}
+                </li>
+              );
+            })}
+          </ul>
+          {rows.length > 12 && (
+            <button type="button" className="pill-btn mt-6" onClick={() => setAll(!all)}>{all ? "Show the top 12" : `Show all ${rows.length}`}</button>
+          )}
+        </>
       )}
     </section>
   );
