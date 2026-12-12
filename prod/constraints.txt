@@ -1,0 +1,4 @@
+# Prioritize cpu version of pytorch
+# Those with GPUs can skip this constraints file
+--index-url https://download.pytorch.org/whl/cpu
+--extra-index-url https://pypi.org/simple
