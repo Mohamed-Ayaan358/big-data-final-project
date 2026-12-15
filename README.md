@@ -39,9 +39,12 @@ Requires Python 3.11, compatible Java, Node.js and a running Kafka broker at `12
 Run from the repository root:
 
 ```bash
-python3 -m pip install -r prod/requirements.txt
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r prod/requirements.txt
+docker compose up -d kafka
 (cd dashboard/web && npm ci && npm run build)
-python3 dashboard/server.py
+python dashboard/server.py
 ```
 
 Open **http://localhost:8050/app**, choose a section and click **Refresh contracts**.
