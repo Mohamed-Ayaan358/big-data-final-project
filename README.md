@@ -42,21 +42,29 @@ Run from the repository root:
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r prod/requirements.txt
-docker compose up -d kafka
+docker run -p 9092:9092 apache/kafka:4.4.0
 (cd dashboard/web && npm ci && npm run build)
 python dashboard/server.py
 ```
+
+See the [Docker Guide](./infra/README.md) for building a preconfigured unified image
+
+![Landing page](./dashboard/screenshots/landing.png)
 
 Open **http://localhost:8050/app**, choose a section and click **Refresh contracts**.
 When discovery finishes, click **Start live updates** for prices.
 **Stop live updates** stops the workers. **Run details** shows progress and errors.
 The dashboard does not start Kafka.
 
+![Live board](./dashboard/screenshots/live-board.png)
+
 In **Run details**, `[QUOTE FETCH]` shows the one-time REST fetch's start/finish
 in New York time, request/error counts and elapsed seconds. `[WEB SOCKET CALL]`
 shows timestamped connection health and data counts; `[WEB SOCKET DATA]` shows the
 latest actual book, title, prices, sizes and receive time. Status summaries refresh
 every 10 seconds; they do not poll exchange prices.
+
+![Paired contracts](./dashboard/screenshots/contracts.png)
 
 ## What each stage does
 
