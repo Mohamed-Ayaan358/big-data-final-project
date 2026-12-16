@@ -46,7 +46,7 @@ docker run -p 9092:9092 apache/kafka:4.4.0
 (cd dashboard/web && npm ci && npm run build)
 python dashboard/server.py
 ```
-
+Suggested Method:
 See the [Docker Guide](./infra/README.md) for building a preconfigured unified image
 
 ![Landing page](./dashboard/screenshots/landing.png)
